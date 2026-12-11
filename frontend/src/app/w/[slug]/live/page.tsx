@@ -3,7 +3,7 @@
 import React, { useState, useEffect, use } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Sparkles } from "lucide-react";
-import { api } from "@/lib/api";
+import { api } from "@/api/client";
 
 export default function LiveReceptionKioskPage({
   params,

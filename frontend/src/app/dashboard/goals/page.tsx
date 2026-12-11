@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Plus, Trash2, Heart, Eye, EyeOff, ArrowLeft } from "lucide-react";
-import { api } from "@/lib/api";
+import { api } from "@/api/client";
 import ProgressBar from "@/components/ProgressBar";
 import VendorBanners from "@/components/VendorBanners";
 

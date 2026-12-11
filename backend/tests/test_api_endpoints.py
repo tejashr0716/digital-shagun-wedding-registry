@@ -1,4 +1,10 @@
+import hashlib
+import hmac
+import json
+
 import pytest
+from app.config import settings
+from app.services.razorpay_service import generate_mock_signature
 import uuid
 from httpx import AsyncClient
 
@@ -71,7 +77,8 @@ async def test_goals_crud(client: AsyncClient, auth_headers: dict):
     assert del_res.status_code == 200
 
 @pytest.mark.asyncio
-async def test_gift_initiate_and_verification_flow(client: AsyncClient):
+async def test_gift_initiate_and_verification_flow(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, 'ALLOW_DEMO_PAYMENTS', True)
     # Fetch wedding id
     w_res = await client.get("/api/v1/weddings/public/priya-and-rohit")
     wedding_id = w_res.json()["wedding"]["id"]
@@ -92,22 +99,39 @@ async def test_gift_initiate_and_verification_flow(client: AsyncClient):
     assert "razorpay_order_id" in init_data
     gift_id = init_data["gift_id"]
 
-    # Verify payment with test signature bypass
+    payment_id = f"pay_{uuid.uuid4().hex[:12]}"
+    signed_other_order = {
+        "gift_id": gift_id,
+        "razorpay_order_id": "order_other",
+        "razorpay_payment_id": payment_id,
+        "razorpay_signature": generate_mock_signature("order_other", payment_id),
+    }
+    rejected = await client.post("/api/v1/gifts/verify", json=signed_other_order)
+    assert rejected.status_code == 400
+
     verify_res = await client.post("/api/v1/gifts/verify", json={
         "gift_id": gift_id,
         "razorpay_order_id": init_data["razorpay_order_id"],
-        "razorpay_payment_id": f"pay_{uuid.uuid4().hex[:12]}",
-        "razorpay_signature": "mock_signature_test_pass"
+        "razorpay_payment_id": payment_id,
+        "razorpay_signature": generate_mock_signature(init_data["razorpay_order_id"], payment_id)
     })
     assert verify_res.status_code == 200
     assert verify_res.json()["success"] is True
 
 @pytest.mark.asyncio
-async def test_webhook_atomic_idempotency(client: AsyncClient):
+async def test_webhook_atomic_idempotency(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, 'ALLOW_DEMO_PAYMENTS', True)
     """
     Verifies that calling the webhook twice with the same event_id
     does NOT double credit or fail; it acknowledges idempotency safely.
     """
+    wedding = (await client.get("/api/v1/weddings/public/priya-and-rohit")).json()["wedding"]
+    order = await client.post("/api/v1/gifts/initiate", json={
+        "wedding_id": wedding["id"],
+        "guest_name": "Webhook Regression Guest",
+        "amount": 1000,
+    })
+    assert order.status_code == 200
     event_id = f"evt_test_{uuid.uuid4().hex[:10]}"
     webhook_payload = {
         "event": "order.paid",
@@ -117,27 +141,32 @@ async def test_webhook_atomic_idempotency(client: AsyncClient):
             "payment": {
                 "entity": {
                     "id": f"pay_wh_{uuid.uuid4().hex[:8]}",
-                    "order_id": "order_demo_1001",
-                    "amount": 2100000,
+                    "order_id": order.json()["razorpay_order_id"],
+                    "amount": 100000,
                     "status": "captured"
                 }
             }
         }
     }
 
+    body = json.dumps(webhook_payload).encode()
+    signature = hmac.new(settings.RAZORPAY_WEBHOOK_SECRET.encode(), body, hashlib.sha256).hexdigest()
+
     # First webhook post
     res1 = await client.post(
         "/api/v1/webhooks/razorpay",
-        json=webhook_payload,
-        headers={"x-razorpay-signature": "mock_webhook_signature_test"}
+        content=body,
+        headers={"x-razorpay-signature": signature}
     )
     assert res1.status_code == 200
+    assert res1.json()["status"] == "success"
+    assert res1.json()["gift_id"] == order.json()["gift_id"]
 
     # Second webhook post with identical event_id (replay attack / duplicate network dispatch)
     res2 = await client.post(
         "/api/v1/webhooks/razorpay",
-        json=webhook_payload,
-        headers={"x-razorpay-signature": "mock_webhook_signature_test"}
+        content=body,
+        headers={"x-razorpay-signature": signature}
     )
     assert res2.status_code == 200
     assert res2.json()["status"] == "already_processed"

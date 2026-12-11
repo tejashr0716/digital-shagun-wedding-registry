@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck, CheckCircle2, Building, Smartphone, AlertCircle } from "lucide-react";
-import { api } from "@/lib/api";
+import { api } from "@/api/client";
 
 export default function PayoutKYCPage() {
   const [accountNumber, setAccountNumber] = useState("50100482914921");

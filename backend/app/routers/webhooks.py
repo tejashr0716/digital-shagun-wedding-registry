@@ -1,12 +1,14 @@
+import hashlib
 import json
 from fastapi import APIRouter, Request, Header, HTTPException, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from app.config import settings
 from app.database import get_db
 from app.models import Gift, RegistryGoal, Wedding, WebhookEvent
-from app.services.razorpay_service import verify_webhook_signature
+from app.services.razorpay_service import is_mock_mode, verify_webhook_signature
 from app.services.redis_service import invalidate_cache, push_live_blessing
 
 router = APIRouter(prefix="/api/v1/webhooks", tags=["Webhooks"])
@@ -24,10 +26,11 @@ async def handle_razorpay_webhook(
     """
     body_bytes = await request.body()
 
-    # In production, verify signature; in test environment allow test bypass if signature is test header
-    if x_razorpay_signature != "mock_webhook_signature_test":
-        if not x_razorpay_signature or not verify_webhook_signature(body_bytes, x_razorpay_signature):
-            raise HTTPException(status_code=400, detail="Invalid webhook signature")
+    demo = settings.ALLOW_DEMO_PAYMENTS and is_mock_mode()
+    if (is_mock_mode() and not demo) or not x_razorpay_signature or not verify_webhook_signature(
+        body_bytes, x_razorpay_signature
+    ):
+        raise HTTPException(status_code=400, detail="Invalid webhook signature")
 
     try:
         data = json.loads(body_bytes.decode("utf-8"))
@@ -35,10 +38,11 @@ async def handle_razorpay_webhook(
         raise HTTPException(status_code=400, detail="Invalid JSON payload")
 
     event_type = data.get("event")
-    event_id = data.get("event_id") or data.get("payload", {}).get("payment", {}).get("entity", {}).get("id") or str(data.get("created_at"))
-
-    if not event_id:
-        return {"status": "ignored", "reason": "missing event identifier"}
+    event_id = (
+        request.headers.get("x-razorpay-event-id")
+        or data.get("event_id")
+        or hashlib.sha256(body_bytes).hexdigest()
+    )
 
     # 1. Idempotency Check: Save event record to prevent duplicate processing
     webhook_record = WebhookEvent(

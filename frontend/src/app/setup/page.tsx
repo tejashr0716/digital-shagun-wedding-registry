@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, Calendar, MapPin, Image as ImageIcon, ArrowRight, Check } from "lucide-react";
-import { api, getAuthToken } from "@/lib/api";
+import { api, getAuthToken } from "@/api/client";
 
 export default function SetupWeddingPage() {
   const router = useRouter();

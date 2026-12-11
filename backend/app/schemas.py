@@ -103,6 +103,7 @@ class GiftInitiateResponse(BaseModel):
     amount: float
     currency: str = "INR"
     key_id: str
+    demo_payment: bool = False
     guest_name: str
     wedding_title: str
 

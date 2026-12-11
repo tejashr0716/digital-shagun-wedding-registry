@@ -4,7 +4,7 @@ import React, { useState, useEffect, use, useCallback } from "react";
 import {
   Clock, ShieldCheck, ChevronDown, Gift
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api } from "@/api/client";
 import GiftingModal from "@/components/GiftingModal";
 
 export default function PublicWeddingPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -604,8 +604,14 @@ export default function PublicWeddingPage({ params }: { params: Promise<{ slug: 
           weddingSlug={slug}
           coupleTitle={`${wedding.bride_name} & ${wedding.groom_name}`}
           coupleImage={wedding.cover_image_url}
-          goals={goals.map((g: any) => ({ id: g.id, title: g.title, image: g.cover_image_url }))}
-          selectedGoalId={selectedGoalId}
+          goals={goals.filter((g: any) => g.id === selectedGoalId)}
+          gift={{
+            id: selectedGoalId ?? wedding.id,
+            type: "cash",
+            name: goals.find((g: any) => g.id === selectedGoalId)?.title ?? "General Blessings Fund",
+            description: "Contribute to the couple’s registry.",
+            image: goals.find((g: any) => g.id === selectedGoalId)?.cover_image_url || wedding.cover_image_url || "/globe.svg",
+          }}
           onClose={() => setModalOpen(false)}
           onSuccess={() => {
             fetchData();

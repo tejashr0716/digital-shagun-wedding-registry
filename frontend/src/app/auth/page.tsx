@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, Smartphone, KeyRound, ArrowRight, ShieldCheck, CheckCircle } from "lucide-react";
-import { api, setAuthToken } from "@/lib/api";
+import { api, setAuthToken } from "@/api/client";
 
 export default function AuthPage() {
   const router = useRouter();

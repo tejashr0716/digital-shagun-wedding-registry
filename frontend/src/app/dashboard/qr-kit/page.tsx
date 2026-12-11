@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, Download, Share2, Copy, Check, Printer, Sparkles, MessageSquare } from "lucide-react";
-import { api } from "@/lib/api";
+import { api } from "@/api/client";
 
 export default function QRKitPage() {
   const [wedding, setWedding] = useState<any>(null);

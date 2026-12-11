@@ -7,7 +7,7 @@ import {
   Heart, Wallet, Percent, QrCode, ArrowUpRight,
   Download, Eye, Sparkles, CheckCircle2, MessageSquare
 } from "lucide-react";
-import { api, getAuthToken } from "@/lib/api";
+import { api, getAuthToken } from "@/api/client";
 
 export default function CoupleDashboardPage() {
   const router = useRouter();
@@ -252,14 +252,12 @@ export default function CoupleDashboardPage() {
           </div>
 
           <div className="flex gap-2">
-            <a
-              href={api.getCSVExportUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              onClick={() => void api.downloadCSV().catch((error) => window.alert(error.message))}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#D1CFCA] text-xs font-semibold text-[#1A1A1A] hover:bg-stone-50 transition-colors"
             >
               <Download className="w-4 h-4" /> Export CSV
-            </a>
+            </button>
           </div>
         </div>
 

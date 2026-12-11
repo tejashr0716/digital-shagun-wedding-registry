@@ -1,6 +1,8 @@
 import io
 import csv
 import uuid
+import logging
+from starlette.concurrency import run_in_threadpool
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
@@ -17,9 +19,11 @@ from app.schemas import (
 )
 from app.routers.auth import get_current_user
 from app.services.razorpay_service import (
-    create_order, verify_payment_signature, generate_mock_signature
+    create_order, is_mock_mode, verify_payment_signature
 )
 from app.services.redis_service import invalidate_cache, push_live_blessing
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/gifts", tags=["Gifts & Blessings"])
 
@@ -83,7 +87,12 @@ async def initiate_gift_payment(
         "guest_name": gift.guest_name,
         "goal_id": str(goal.id) if goal else "general"
     }
-    rzp_order = create_order(gross_amount, receipt_str, notes)
+    try:
+        rzp_order = await run_in_threadpool(create_order, gross_amount, receipt_str, notes)
+    except Exception:
+        await db.rollback()
+        logger.exception("Razorpay order creation failed")
+        raise HTTPException(status_code=503, detail="Payment provider unavailable")
 
     gift.razorpay_order_id = rzp_order["id"]
     await db.commit()
@@ -95,6 +104,7 @@ async def initiate_gift_payment(
         amount=gross_amount,
         currency="INR",
         key_id=settings.RAZORPAY_KEY_ID,
+        demo_payment=settings.ALLOW_DEMO_PAYMENTS and is_mock_mode(),
         guest_name=gift.guest_name,
         wedding_title=f"{wedding.bride_name} & {wedding.groom_name}'s Wedding"
     )
@@ -114,6 +124,20 @@ async def verify_gift_payment(
     if not gift:
         raise HTTPException(status_code=404, detail="Gift record not found")
 
+    if req.razorpay_order_id != gift.razorpay_order_id:
+        raise HTTPException(status_code=400, detail="Payment order does not match this gift")
+
+    demo = settings.ALLOW_DEMO_PAYMENTS and is_mock_mode()
+    if is_mock_mode() and not demo:
+        raise HTTPException(status_code=503, detail="Payment provider unavailable")
+    is_valid = verify_payment_signature(
+        order_id=gift.razorpay_order_id,
+        payment_id=req.razorpay_payment_id,
+        signature=req.razorpay_signature,
+    )
+    if not is_valid and not (demo and req.razorpay_signature == "mock_signature_test_pass"):
+        raise HTTPException(status_code=400, detail="Invalid payment signature")
+
     if gift.payment_status == "SUCCESS":
         return {
             "success": True,
@@ -122,25 +146,9 @@ async def verify_gift_payment(
             "receipt_id": gift.razorpay_payment_id
         }
 
-    # Verify signature
-    is_valid = verify_payment_signature(
-        order_id=req.razorpay_order_id,
-        payment_id=req.razorpay_payment_id,
-        signature=req.razorpay_signature
-    )
-    # Also accept mock test signature in local test environment
-    if not is_valid and req.razorpay_signature == "mock_signature_test_pass":
-        is_valid = True
-
-    if not is_valid:
-        gift.payment_status = "FAILED"
-        await db.commit()
-        raise HTTPException(status_code=400, detail="Invalid payment signature")
-
     # Mark success
     gift.payment_status = "SUCCESS"
     gift.razorpay_payment_id = req.razorpay_payment_id
-    gift.razorpay_order_id = req.razorpay_order_id
 
     # Atomically update goal balance
     goal_title = "General Blessings Fund"

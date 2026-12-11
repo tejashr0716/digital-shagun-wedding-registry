@@ -1,9 +1,23 @@
 "use client";
 
 import React, { useState } from "react";
+import Script from "next/script";
 import confetti from "canvas-confetti";
 import { X, ShieldCheck, Download, CheckCircle2, ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
-import { api } from "@/lib/api";
+import { api } from "@/api/client";
+
+type CheckoutResult = {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+};
+
+type Checkout = new (options: {
+  key: string;
+  order_id: string;
+  handler: (result: CheckoutResult) => void;
+  modal: { ondismiss: () => void };
+}) => { open: () => void };
 
 export type GiftItem = {
   id: string;
@@ -90,12 +104,26 @@ export default function GiftingModal({
         amount: effectiveAmount,
         cover_fee_by_guest: coverFee,
       });
-      const verifyResponse = await api.verifyGift({
-        gift_id: initResponse.gift_id,
-        razorpay_order_id: initResponse.razorpay_order_id,
-        razorpay_payment_id: `pay_${Date.now()}`,
-        razorpay_signature: "mock_signature_test_pass",
-      });
+      let payment: CheckoutResult;
+      if (initResponse.demo_payment) {
+        payment = {
+          razorpay_order_id: initResponse.razorpay_order_id,
+          razorpay_payment_id: `pay_${crypto.randomUUID()}`,
+          razorpay_signature: "mock_signature_test_pass",
+        };
+      } else {
+        const Razorpay = (window as Window & { Razorpay?: Checkout }).Razorpay;
+        if (!Razorpay) throw new Error("Checkout is unavailable. Please try again.");
+        payment = await new Promise((resolve, reject) => {
+          new Razorpay({
+            key: initResponse.key_id,
+            order_id: initResponse.razorpay_order_id,
+            handler: resolve,
+            modal: { ondismiss: () => reject(new Error("Checkout was closed.")) },
+          }).open();
+        });
+      }
+      const verifyResponse = await api.verifyGift({ gift_id: initResponse.gift_id, ...payment });
       if (verifyResponse.success) {
         triggerCelebration();
         setConfirmedReceipt({
@@ -116,6 +144,7 @@ export default function GiftingModal({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" />
       <div className="relative w-full max-w-3xl rounded-2xl bg-white shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Close button */}
         <button onClick={onClose} className="absolute top-4 right-4 z-10 p-1.5 rounded-full bg-white/90 text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors shadow-sm">

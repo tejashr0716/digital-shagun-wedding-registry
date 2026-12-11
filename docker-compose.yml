@@ -41,6 +41,7 @@ services:
       SYNC_DATABASE_URL: postgresql://wedding_user:wedding_password_secure@postgres:5432/wedding_platform
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET: super_secret_jwt_key_wedding_platform_2026
+      ALLOW_DEMO_PAYMENTS: "true"
       RAZORPAY_KEY_ID: rzp_test_wedding_key_123
       RAZORPAY_KEY_SECRET: rzp_test_secret_abc_456
       RAZORPAY_WEBHOOK_SECRET: webhook_secret_xyz_789
