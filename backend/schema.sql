@@ -1,5 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+DROP TABLE IF EXISTS guest_rsvps;
 DROP TABLE IF EXISTS webhook_events CASCADE;
 DROP TABLE IF EXISTS gifts CASCADE;
 DROP TABLE IF EXISTS registry_goals CASCADE;
@@ -70,3 +71,16 @@ CREATE INDEX idx_weddings_slug ON weddings(slug);
 CREATE INDEX idx_registry_goals_wedding ON registry_goals(wedding_id);
 CREATE INDEX idx_gifts_wedding_status ON gifts(wedding_id, payment_status);
 CREATE INDEX idx_gifts_goal_id ON gifts(goal_id);
+
+CREATE TABLE IF NOT EXISTS guest_rsvps (
+    wedding_id UUID NOT NULL REFERENCES weddings(id) ON DELETE CASCADE,
+    request_id UUID NOT NULL,
+    guest_name VARCHAR(100) NOT NULL,
+    attending BOOLEAN NOT NULL,
+    party_size INTEGER NOT NULL,
+    PRIMARY KEY (wedding_id, request_id),
+    CHECK (
+        (attending AND party_size BETWEEN 1 AND 6)
+        OR (NOT attending AND party_size = 0)
+    )
+);

@@ -30,7 +30,24 @@ async function json(path: string, method?: string, body?: object) {
   return (await request(path, method, body)).json();
 }
 
+export type RsvpInput = {
+  request_id: string;
+  guest_name: string;
+  attending: boolean;
+  party_size: number;
+};
+
+export type RsvpSummary = {
+  responses: number;
+  accepted: number;
+  declined: number;
+  expected_guests: number;
+};
+
 export const api = {
+  submitRsvp: async (slug: string, body: RsvpInput): Promise<{ request_id: string }> =>
+    json(`/weddings/public/${encodeURIComponent(slug)}/rsvps`, "POST", body),
+  getRsvpSummary: async (): Promise<RsvpSummary> => json("/weddings/me/rsvps/summary"),
   requestOTP: (phone_number: string) => json("/auth/otp/request", "POST", { phone_number }),
   verifyOTP: (phone_number: string, otp_code: string) =>
     json("/auth/otp/verify", "POST", { phone_number, otp_code }),

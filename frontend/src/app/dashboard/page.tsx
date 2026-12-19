@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import RsvpAttendance from "@/components/RsvpAttendance";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -113,6 +114,8 @@ export default function CoupleDashboardPage() {
           </Link>
         </div>
       </div>
+
+      <RsvpAttendance />
 
       {/* Financial KPIs Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

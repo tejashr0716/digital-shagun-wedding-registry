@@ -121,3 +121,23 @@ tests/test_api_endpoints.py::test_ledger_and_csv_export PASSED           [100%]
 
 ============================== 8 passed in 0.25s ===============================
 ```
+
+## Guest RSVP and attendance
+
+Guests can submit an RSVP on the public registry. The couple dashboard shows
+responses, accepted and declined invitations, and the expected headcount.
+The dashboard request is authenticated and scoped to the signed-in couple.
+FastAPI documents the request and response schemas at
+[Interactive API docs](http://localhost:8000/docs#/RSVPs). A client request ID
+keeps simultaneous retries from counting the same submission twice.
+
+For an existing installation, apply the additive migration before starting the
+updated backend. The full schema bootstrap is intended for a disposable database.
+
+```sh
+psql "$POSTGRES_DSN" -v ON_ERROR_STOP=1 -f backend/migrations/001_guest_rsvps.sql
+```
+
+With the demo wedding seeded, open
+[the public registry](http://localhost:3000/w/priya-and-rohit) and submit a
+response. Sign in as the demo couple to see the attendance summary update.

@@ -5,6 +5,7 @@ import {
   Clock, ShieldCheck, ChevronDown, Gift
 } from "lucide-react";
 import { api } from "@/api/client";
+import GuestRsvpForm from "@/components/GuestRsvpForm";
 import GiftingModal from "@/components/GiftingModal";
 
 export default function PublicWeddingPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -290,6 +291,8 @@ export default function PublicWeddingPage({ params }: { params: Promise<{ slug: 
           </button>
         </div>
       </div>
+
+      <GuestRsvpForm key={slug} slug={slug} />
 
       {/* Main Content Area */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
