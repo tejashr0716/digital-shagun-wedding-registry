@@ -141,3 +141,28 @@ psql "$POSTGRES_DSN" -v ON_ERROR_STOP=1 -f backend/migrations/001_guest_rsvps.sq
 With the demo wedding seeded, open
 [the public registry](http://localhost:3000/w/priya-and-rohit) and submit a
 response. Sign in as the demo couple to see the attendance summary update.
+
+## Run the demo with Docker Compose
+
+The Compose stack builds the Next.js frontend and FastAPI backend and waits for
+PostgreSQL and Redis. PostgreSQL loads the application schema when its data
+volume is first created. On a fresh disposable demo database, run:
+
+```sh
+docker compose up --build --wait
+docker compose exec -T backend python -m app.seed
+docker compose exec -T backend python -m pytest -q
+```
+
+The seed command clears existing records. Run it only against disposable demo
+data. Existing databases can use the additive migration above to enable RSVP
+support.
+
+Open [the registry](http://localhost:3000/w/priya-and-rohit#rsvp) and
+[the RSVP API contract](http://localhost:8000/docs#/RSVPs). To change the public
+API URL compiled into the frontend, set `NEXT_PUBLIC_API_URL` before rebuilding
+the frontend image.
+
+The [Docker Compose workflow](https://github.com/tejashr0716/digital-shagun-wedding-registry/actions/workflows/compose.yml)
+runs the backend tests in the built image, including the OpenAPI contract checks,
+and requests the public registry from both published services.
