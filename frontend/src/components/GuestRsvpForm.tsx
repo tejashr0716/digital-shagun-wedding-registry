@@ -1,5 +1,6 @@
 import { FormEvent, useRef, useState } from "react";
 import { api } from "@/api/client";
+import { createRsvpPayload } from "@/utils/rsvp";
 
 export default function GuestRsvpForm({ slug }: { slug: string }) {
   const [attending, setAttending] = useState(true);
@@ -13,23 +14,17 @@ export default function GuestRsvpForm({ slug }: { slug: string }) {
     event.preventDefault();
     if (sending.current) return;
     const data = new FormData(event.currentTarget);
-    const name = String(data.get("guestName") ?? "").trim();
-    if (!name) {
-      setError("Enter your name.");
-      return;
-    }
-
     requestId.current ??= crypto.randomUUID();
     sending.current = true;
     setPending(true);
     setError("");
     try {
-      await api.submitRsvp(slug, {
-        request_id: requestId.current,
-        guest_name: name,
+      const payload = createRsvpPayload({
+        guestName: String(data.get("guestName") ?? ""),
         attending,
-        party_size: attending ? Number(data.get("partySize")) : 0,
-      });
+        partySize: attending ? Number(data.get("partySize")) : 0,
+      }, requestId.current);
+      await api.submitRsvp(slug, payload);
       setSaved(true);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not save your response. Try again.");

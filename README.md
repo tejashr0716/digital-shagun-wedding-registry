@@ -164,5 +164,19 @@ API URL compiled into the frontend, set `NEXT_PUBLIC_API_URL` before rebuilding
 the frontend image.
 
 The [Docker Compose workflow](https://github.com/tejashr0716/digital-shagun-wedding-registry/actions/workflows/compose.yml)
-runs the backend tests in the built image, including the OpenAPI contract checks,
-and requests the public registry from both published services.
+runs the frontend Jest suite, backend tests in the built image, including
+OpenAPI contract checks, and requests the public registry from both services.
+
+## Engineering evidence
+
+- **Frontend:** Next.js 16, React, TypeScript, and Tailwind CSS. The RSVP and
+  attendance components use responsive utility classes in `frontend/src`.
+- **Backend and data:** FastAPI request validation uses Pydantic. SQLAlchemy
+  models and async sessions persist wedding and RSVP data in PostgreSQL.
+- **Unit testing:** the RSVP payload builder has seven focused Jest tests. Run
+  `cd frontend && npm test`.
+- **Database reliability:** the RSVP endpoint uses a composite database key
+  and conflict-safe insert so retries with the same request ID remain
+  idempotent. Conflicting retry content returns HTTP 409.
+- **Containers and CI:** Docker Compose runs the web, API, PostgreSQL, and Redis
+  services. The GitHub Actions workflow builds the stack and runs backend tests.

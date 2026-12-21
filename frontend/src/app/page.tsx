@@ -63,6 +63,7 @@ export default function WeddingPage() {
   const [rsvpData, setRsvpData] = useState({ name: "", email: "", plusOne: "No", meal: "Vegetarian", message: "" });
   const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
   const [goals, setGoals] = useState<{ id: string; title: string; image?: string }[]>([]);
+  const [daysToGo, setDaysToGo] = useState(0);
 
   // Fetch real goals from backend
   useEffect(() => {
@@ -74,6 +75,11 @@ export default function WeddingPage() {
         }
       })
       .catch(() => {/* use hardcoded fallback */});
+  }, []);
+
+  useEffect(() => {
+    const eventDate = new Date("2026-12-15T00:00:00");
+    setDaysToGo(Math.max(0, Math.ceil((eventDate.getTime() - Date.now()) / 86400000)));
   }, []);
 
   const filteredGifts = useCallback(() => {
@@ -153,7 +159,7 @@ export default function WeddingPage() {
             {/* Quick stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[
-                { label: "Days to Go", value: Math.max(0, Math.ceil((new Date("2026-12-15").getTime() - Date.now()) / 86400000)), color: "text-[#5331C6]" },
+                { label: "Days to Go", value: daysToGo, color: "text-[#5331C6]" },
                 { label: "Guests Invited", value: "150+", color: "text-[#212121]" },
                 { label: "Gifts in Registry", value: ALL_GIFTS.length, color: "text-[#212121]" },
                 { label: "Cash Fund Fees", value: "0%", color: "text-[#00331F]" },
