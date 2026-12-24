@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, date
 from typing import Optional, List, Any, Dict
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator, model_validator
 
 # Auth Schemas
 class OTPRequest(BaseModel):
@@ -158,3 +158,81 @@ class DashboardOverview(BaseModel):
 class RazorpayWebhookPayload(BaseModel):
     event: str
     payload: Dict[str, Any]
+
+# RSVP Schemas
+ALLOWED_MEALS = {"Vegetarian", "Non-Vegetarian", "Vegan", "Jain", "None"}
+
+class RSVPSubmitRequest(BaseModel):
+    request_id: Optional[str] = Field(None, min_length=1, max_length=100)
+    guest_name: str = Field(..., min_length=1, max_length=150)
+    guest_email: EmailStr
+    attending: bool
+    party_size: int = Field(..., ge=0, le=6)
+    meal_preference: str = Field(default="Vegetarian", max_length=40)
+    message: Optional[str] = Field(default=None, max_length=1000)
+
+    @field_validator("guest_name")
+    @classmethod
+    def clean_name(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Guest name cannot be blank")
+        return cleaned
+
+    @field_validator("request_id")
+    @classmethod
+    def clean_request_id(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("request_id cannot be blank")
+        return cleaned
+
+    @field_validator("meal_preference")
+    @classmethod
+    def clean_meal(cls, v: str) -> str:
+        cleaned = v.strip()
+        if cleaned not in ALLOWED_MEALS:
+            raise ValueError(f"meal_preference must be one of {sorted(ALLOWED_MEALS)}")
+        return cleaned
+
+    @model_validator(mode="after")
+    def validate_party_size(self) -> "RSVPSubmitRequest":
+        if self.attending and (self.party_size < 1 or self.party_size > 6):
+            raise ValueError("Attending guests must have a party size between 1 and 6")
+        if not self.attending and self.party_size != 0:
+            raise ValueError("Declined RSVPs must have a party size of 0")
+        return self
+
+class RSVPOut(BaseModel):
+    id: uuid.UUID
+    wedding_id: uuid.UUID
+    request_id: str
+    guest_name: str
+    guest_email: str
+    attending: bool
+    party_size: int
+    meal_preference: str
+    message: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class RSVPSubmitResponse(BaseModel):
+    rsvp: RSVPOut
+    duplicate_prevented: bool
+    message: str
+
+class RSVPSummary(BaseModel):
+    total_responses: int
+    attending_count: int
+    declined_count: int
+    expected_headcount: int
+    meals: Dict[str, int]
+
+class RSVPManageResponse(BaseModel):
+    wedding_slug: str
+    summary: RSVPSummary
+    rsvps: List[RSVPOut]

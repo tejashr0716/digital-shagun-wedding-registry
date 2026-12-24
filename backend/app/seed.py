@@ -9,12 +9,13 @@ import uuid
 from datetime import date, datetime, timezone, timedelta
 from sqlalchemy import select, delete
 from app.database import AsyncSessionLocal
-from app.models import User, Wedding, RegistryGoal, Gift, WebhookEvent
+from app.models import User, Wedding, RegistryGoal, Gift, WebhookEvent, RSVP
 
 async def run_seed():
     print("🌱 Starting database seed...")
     async with AsyncSessionLocal() as session:
         # Clear existing demo records
+        await session.execute(delete(RSVP))
         await session.execute(delete(WebhookEvent))
         await session.execute(delete(Gift))
         await session.execute(delete(RegistryGoal))
@@ -153,12 +154,35 @@ async def run_seed():
         goal2.collected_amount = total_goal2_net
         goal3.collected_amount = total_goal3_net
 
+        # 5. Create 6 Sample RSVPs
+        sample_rsvps = [
+            ("req_seed_rsvp_001", "Aman & Simran Gupta", "aman.simran@example.com", True, 2, "Vegetarian", "So excited to dance at the sangeet!"),
+            ("req_seed_rsvp_002", "Meera Krishnan", "meera.k@example.com", True, 1, "Vegan", "Counting down the days to Bengaluru!"),
+            ("req_seed_rsvp_003", "Aditya Mehta & Family", "aditya.mehta@example.com", True, 4, "Jain", "The whole family is attending both days."),
+            ("req_seed_rsvp_004", "Vikram & Sneha", "vikram.sneha@example.com", True, 2, "Non-Vegetarian", "Cannot wait to celebrate with you both!"),
+            ("req_seed_rsvp_005", "Neha Kapoor", "neha.kapoor@example.com", False, 0, "None", "Sending warm wishes from London — sorry to miss it!"),
+            ("req_seed_rsvp_006", "Siddharth Joshi", "sid.joshi@example.com", True, 1, "Vegetarian", "See you on the dance floor, Rohit!"),
+        ]
+        for idx, (req_id, name, email, attending, party_size, meal, msg) in enumerate(sample_rsvps):
+            session.add(RSVP(
+                wedding_id=wedding.id,
+                request_id=req_id,
+                guest_name=name,
+                guest_email=email,
+                attending=attending,
+                party_size=party_size,
+                meal_preference=meal,
+                message=msg,
+                created_at=datetime.now(timezone.utc) - timedelta(hours=(6 - idx) * 6),
+            ))
+
         await session.commit()
         print("✅ Seed completed successfully!")
         print(f"   Couple login: {couple_user.phone_number} (OTP: 123456)")
         print(f"   Wedding public slug: /w/{wedding.slug}")
         print(f"   Goals created: 3 active milestones")
         print(f"   Sample gifts recorded: 10 verified gifts")
+        print(f"   Sample RSVPs recorded: {len(sample_rsvps)} guest responses")
 
 if __name__ == "__main__":
     asyncio.run(run_seed())

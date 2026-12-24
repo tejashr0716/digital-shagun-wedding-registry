@@ -75,14 +75,13 @@ export default function ThankYouDispatchPage() {
           </p>
         </div>
 
-        <a
-          href={api.getCSVExportUrl()}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
+          onClick={() => api.downloadLedgerCsv().catch((err: any) => alert(err.message || "Export failed"))}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-bold transition-all shadow-md shrink-0"
         >
           <Download className="w-4 h-4" /> Download Guest Excel / CSV
-        </a>
+        </button>
       </div>
 
       {/* 1-Click WhatsApp Dispatch Table */}

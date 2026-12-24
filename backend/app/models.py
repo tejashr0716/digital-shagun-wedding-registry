@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone, date
 from sqlalchemy import (
-    Column, String, Text, Numeric, Boolean, Date, DateTime, ForeignKey, JSON
+    Column, String, Text, Numeric, Boolean, Date, DateTime, ForeignKey, JSON, Integer, CheckConstraint
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
@@ -41,6 +41,7 @@ class Wedding(Base):
     couple = relationship("User", back_populates="weddings")
     goals = relationship("RegistryGoal", back_populates="wedding", cascade="all, delete-orphan")
     gifts = relationship("Gift", back_populates="wedding", cascade="all, delete-orphan")
+    rsvps = relationship("RSVP", back_populates="wedding", cascade="all, delete-orphan")
 
 
 class RegistryGoal(Base):
@@ -90,3 +91,26 @@ class WebhookEvent(Base):
     event_type = Column(String(50), nullable=False)
     payload = Column(JSON, nullable=False)
     processed_at = Column(DateTime(timezone=True), default=utc_now)
+
+
+class RSVP(Base):
+    __tablename__ = "rsvps"
+    __table_args__ = (
+        CheckConstraint(
+            "(attending = TRUE AND party_size >= 1 AND party_size <= 6) OR (attending = FALSE AND party_size = 0)",
+            name="chk_rsvp_party_size",
+        ),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    wedding_id = Column(UUID(as_uuid=True), ForeignKey("weddings.id", ondelete="CASCADE"), nullable=False, index=True)
+    request_id = Column(String(100), unique=True, nullable=False, index=True)
+    guest_name = Column(String(150), nullable=False)
+    guest_email = Column(String(255), nullable=False)
+    attending = Column(Boolean, nullable=False)
+    party_size = Column(Integer, nullable=False)
+    meal_preference = Column(String(40), nullable=False, default="Vegetarian")
+    message = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+    wedding = relationship("Wedding", back_populates="rsvps")

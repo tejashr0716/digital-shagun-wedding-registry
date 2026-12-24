@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { ShoppingCart, ChevronDown, CheckCircle2 } from "lucide-react";
+import { ShoppingCart, ChevronDown, CheckCircle2, RefreshCw } from "lucide-react";
+import Link from "next/link";
 import GiftingModal, { GiftItem } from "@/components/GiftingModal";
+import { api } from "@/lib/api";
 
 // ─── Data ────────────────────────────────────────────────────────────────────
 
@@ -60,26 +62,42 @@ export default function WeddingPage() {
   const [selectedGift, setSelectedGift] = useState<GiftItem | null>(null);
   const [cart, setCart] = useState<GiftItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
-  const [rsvpData, setRsvpData] = useState({ name: "", email: "", plusOne: "No", meal: "Vegetarian", message: "" });
-  const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
+  const [rsvpData, setRsvpData] = useState({ name: "", email: "", attending: "yes", partySize: "2", meal: "Vegetarian", message: "" });
+  const [rsvpRequestId, setRsvpRequestId] = useState("");
+  const [rsvpSubmitting, setRsvpSubmitting] = useState(false);
+  const [rsvpError, setRsvpError] = useState("");
+  const [rsvpResult, setRsvpResult] = useState<any>(null);
+  const [rsvpRetryNote, setRsvpRetryNote] = useState("");
+  const [cartNotice, setCartNotice] = useState("");
+  const [weddingId, setWeddingId] = useState(WEDDING_DATA.weddingId);
+  const [daysToGo, setDaysToGo] = useState<string>("—");
   const [goals, setGoals] = useState<{ id: string; title: string; image?: string }[]>([]);
 
-  // Fetch real goals from backend
+  // Compute countdown on client only to avoid React hydration mismatch
   useEffect(() => {
-    fetch("http://localhost:8087/api/v1/weddings/public/priya-and-rohit")
-      .then((r) => r.json())
+    setDaysToGo(String(Math.max(0, Math.ceil((new Date("2026-12-15").getTime() - Date.now()) / 86400000))));
+  }, []);
+
+  // Fetch real goals and wedding UUID from FastAPI/PostgreSQL backend
+  useEffect(() => {
+    api.getPublicWedding(WEDDING_DATA.slug)
       .then((data) => {
-        if (data.goals) {
+        if (data?.wedding?.id) setWeddingId(data.wedding.id);
+        if (data?.goals) {
           setGoals(data.goals.map((g: any) => ({ id: g.id, title: g.title, image: g.cover_image_url })));
         }
       })
-      .catch(() => {/* use hardcoded fallback */});
+      .catch(() => {
+        // Backend offline; keep sample catalog visible
+      });
   }, []);
 
   const filteredGifts = useCallback(() => {
     let gifts = [...ALL_GIFTS];
     if (activeFilter === "Cash Funds") gifts = gifts.filter((g) => g.type === "cash");
-    else if (activeFilter === "Home") gifts = gifts.filter((g) => g.type === "physical" && ["airpurifier", "robovac", "smarthub", "sheets"].includes(g.id));
+    else if (activeFilter === "Experiences") gifts = gifts.filter((g) => ["hf", "dn"].includes(g.id));
+    else if (activeFilter === "Travel") gifts = gifts.filter((g) => ["hf", "ef"].includes(g.id));
+    else if (activeFilter === "Home") gifts = gifts.filter((g) => g.type === "physical" && ["dyson", "parachute", "airpurifier", "robovac", "smarthub", "sheets"].includes(g.id));
     else if (activeFilter === "Kitchen") gifts = gifts.filter((g) => g.type === "physical" && ["kitchenaid", "lecreuset", "vitamix", "instantpot", "espresso", "coffeegrind"].includes(g.id));
 
     if (sortBy === "Price: Low to High") gifts.sort((a, b) => (a.price || a.goal || 0) - (b.price || b.goal || 0));
@@ -88,9 +106,68 @@ export default function WeddingPage() {
     return gifts;
   }, [activeFilter, sortBy]);
 
-  const addToCart = (gift: GiftItem) => setCart((c) => [...c, gift]);
+  const addToCart = (gift: GiftItem) => {
+    setCartNotice("");
+    setCart((c) => [...c, gift]);
+  };
 
-  const handleRsvpSubmit = (e: React.FormEvent) => { e.preventDefault(); setRsvpSubmitted(true); };
+  const handleCartCheckout = () => {
+    const total = cart.reduce((s, i) => s + (i.price || 0), 0);
+    setCartNotice(`Reserved ${cart.length} gift(s) totaling ₹${total.toLocaleString("en-IN")} (demo registry checkout — no card charged).`);
+    setCart([]);
+  };
+
+  const sendRsvp = async (reqId: string) => {
+    const attending = rsvpData.attending === "yes";
+    const partySize = attending ? Number(rsvpData.partySize) : 0;
+    return api.submitRSVP(WEDDING_DATA.slug, {
+      request_id: reqId,
+      guest_name: rsvpData.name,
+      guest_email: rsvpData.email,
+      attending,
+      party_size: partySize,
+      meal_preference: attending ? rsvpData.meal : "None",
+      message: rsvpData.message || undefined,
+    });
+  };
+
+  const handleRsvpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRsvpError("");
+    setRsvpRetryNote("");
+    setRsvpSubmitting(true);
+    try {
+      const reqId = rsvpRequestId || `rsvp_${crypto.randomUUID()}`;
+      setRsvpRequestId(reqId);
+      const res = await sendRsvp(reqId);
+      setRsvpResult(res);
+    } catch (err: any) {
+      setRsvpError(err.message || "Could not submit RSVP. Please verify your details.");
+    } finally {
+      setRsvpSubmitting(false);
+    }
+  };
+
+  const handleRsvpRetry = async () => {
+    if (!rsvpRequestId) return;
+    setRsvpError("");
+    setRsvpSubmitting(true);
+    try {
+      const responses = await Promise.all([
+        sendRsvp(rsvpRequestId),
+        sendRsvp(rsvpRequestId),
+        sendRsvp(rsvpRequestId),
+        sendRsvp(rsvpRequestId),
+      ]);
+      const deduped = responses.filter((r) => r.duplicate_prevented).length;
+      setRsvpResult(responses[0]);
+      setRsvpRetryNote(`4 simultaneous retries sent with request_id ${rsvpRequestId} — ${deduped}/4 returned as deduplicated replays, 0 duplicate rows created.`);
+    } catch (err: any) {
+      setRsvpError(err.message || "Retry failed");
+    } finally {
+      setRsvpSubmitting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#FFFBF6] text-[#212121]">
@@ -153,10 +230,10 @@ export default function WeddingPage() {
             {/* Quick stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[
-                { label: "Days to Go", value: Math.max(0, Math.ceil((new Date("2026-12-15").getTime() - Date.now()) / 86400000)), color: "text-[#5331C6]" },
+                { label: "Days to Go", value: daysToGo, color: "text-[#5331C6]" },
                 { label: "Guests Invited", value: "150+", color: "text-[#212121]" },
                 { label: "Gifts in Registry", value: ALL_GIFTS.length, color: "text-[#212121]" },
-                { label: "Cash Fund Fees", value: "0%", color: "text-[#00331F]" },
+                { label: "Platform Fee", value: "1.5%", color: "text-[#00331F]" },
               ].map((s) => (
                 <div key={s.label} className="bg-white rounded-2xl p-5 text-center border border-gray-100 shadow-sm">
                   <div className={`text-3xl font-bold font-serif ${s.color}`}>{s.value}</div>
@@ -210,6 +287,11 @@ export default function WeddingPage() {
             </div>
 
             {/* Cart dropdown */}
+            {cartNotice && (
+              <div className="mb-6 bg-[#E2FDF3] rounded-2xl border border-emerald-200 p-4 text-sm text-[#00331F] font-medium">
+                {cartNotice}
+              </div>
+            )}
             {cartOpen && cart.length > 0 && (
               <div className="mb-6 bg-white rounded-2xl border border-gray-200 shadow-lg p-5">
                 <h3 className="font-bold text-[#212121] mb-3">Your Cart ({cart.length} items)</h3>
@@ -217,16 +299,26 @@ export default function WeddingPage() {
                   {cart.map((item, i) => (
                     <div key={i} className="flex justify-between items-center text-sm py-2 border-b border-gray-100">
                       <span className="text-[#212121]">{item.name}</span>
-                      <span className="font-semibold">₹{(item.price || item.goal || 0).toLocaleString("en-IN")}</span>
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold">₹{(item.price || item.goal || 0).toLocaleString("en-IN")}</span>
+                        <button type="button" onClick={() => setCart((c) => c.filter((_, idx) => idx !== i))} className="text-xs text-rose-600 hover:underline">
+                          Remove
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
                 <div className="mt-4 flex justify-between items-center">
                   <span className="font-bold">Total: ₹{cart.reduce((s, i) => s + (i.price || 0), 0).toLocaleString("en-IN")}</span>
-                  <button className="px-5 py-2 rounded-full bg-[#5331C6] text-white text-sm font-semibold hover:bg-[#4225a8] transition-colors">
+                  <button type="button" onClick={handleCartCheckout} className="px-5 py-2 rounded-full bg-[#5331C6] text-white text-sm font-semibold hover:bg-[#4225a8] transition-colors">
                     Checkout
                   </button>
                 </div>
+              </div>
+            )}
+            {cartOpen && cart.length === 0 && !cartNotice && (
+              <div className="mb-6 bg-white rounded-2xl border border-gray-200 p-4 text-sm text-[#444444]">
+                Your gift cart is empty. Click &ldquo;Quick Add&rdquo; on any physical gift to reserve it.
               </div>
             )}
 
@@ -239,39 +331,24 @@ export default function WeddingPage() {
           </div>
         )}
 
-        {/* CASH FUNDS TAB */}
+        {/* Q&A TAB */}
         {activeTab === "Q&A" && (
-          <div className="space-y-6">
-            <div className="text-center">
-              <h2 className="text-3xl font-serif font-bold text-[#212121] mb-2">0% Fee Cash Funds</h2>
-              <p className="text-[#444444]">Transfer directly via UPI, NEFT, or Credit Card. Couples receive 100% of your gift.</p>
+          <div className="max-w-3xl mx-auto space-y-5">
+            <div className="text-center mb-6">
+              <h2 className="text-3xl font-serif font-bold text-[#212121] mb-2">Frequently Asked Questions</h2>
+              <p className="text-[#444444]">Helpful answers on RSVPs, attire, gifts, and platform fees.</p>
             </div>
-            <div className="grid sm:grid-cols-2 gap-5">
-              {CASH_FUNDS.map((fund) => (
-                <div key={fund.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow cursor-pointer" onClick={() => setSelectedGift(fund)}>
-                  <div className="relative h-40 bg-gray-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={fund.image} alt={fund.name} className="w-full h-full object-cover" />
-                    {fund.badge && <span className="absolute top-3 left-3 text-[10px] font-bold text-[#5331C6] bg-white px-2.5 py-1 rounded-full">{fund.badge}</span>}
-                  </div>
-                  <div className="p-4 space-y-3">
-                    <h3 className="font-bold text-[#212121]">{fund.name}</h3>
-                    <div>
-                      <div className="flex justify-between text-xs text-[#444444] mb-1.5">
-                        <span className="font-semibold text-[#5331C6]">{fund.fundedPct}% funded</span>
-                        <span>Goal: ₹{fund.goal?.toLocaleString("en-IN")}</span>
-                      </div>
-                      <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-                        <div className="h-2 bg-[#5331C6] rounded-full" style={{ width: `${fund.fundedPct}%` }} />
-                      </div>
-                    </div>
-                    <button onClick={(e) => { e.stopPropagation(); setSelectedGift(fund); }} className="w-full py-2.5 rounded-full bg-[#5331C6] text-white text-sm font-semibold hover:bg-[#4225a8] transition-colors">
-                      Contribute
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            {[
+              { q: "How does duplicate RSVP prevention work?", a: "Each RSVP submission carries a unique request_id persisted in PostgreSQL with a UNIQUE constraint. Simultaneous retries with the same request_id return the original saved record without creating duplicates." },
+              { q: "Are there any fees on cash fund contributions?", a: "Yes — the platform charges a 1.5% platform fee. Guests can optionally cover the 2% payment gateway processing fee at checkout." },
+              { q: "Can I update my RSVP later?", a: "Submit a new RSVP from the RSVP tab with a fresh request ID or contact the couple through the organizer dashboard." },
+              { q: "What is the dress code?", a: "Mehendi & Sangeet: Festive Indian attire. Ceremony & Reception: Traditional or formal evening wear." },
+            ].map((faq) => (
+              <div key={faq.q} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+                <h3 className="font-bold text-[#212121] mb-1.5">{faq.q}</h3>
+                <p className="text-sm text-[#444444] leading-relaxed">{faq.a}</p>
+              </div>
+            ))}
           </div>
         )}
 
@@ -280,15 +357,57 @@ export default function WeddingPage() {
           <div className="max-w-lg mx-auto">
             <div className="text-center mb-8">
               <h2 className="text-3xl font-serif font-bold text-[#212121] mb-2">RSVP</h2>
-              <p className="text-[#444444]">We&apos;d love to know if you can make it to our special day!</p>
+              <p className="text-[#444444]">Responses are saved directly to PostgreSQL with request-ID deduplication.</p>
             </div>
-            {rsvpSubmitted ? (
-              <div className="text-center space-y-4 py-10">
-                <div className="w-20 h-20 bg-[#E2FDF3] rounded-full flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-10 h-10 text-[#00331F]" />
+            {rsvpError && (
+              <div className="mb-4 p-3.5 text-sm rounded-xl bg-red-50 text-red-700 border border-red-200">
+                {rsvpError}
+              </div>
+            )}
+            {rsvpResult ? (
+              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 text-center space-y-4">
+                <div className="w-16 h-16 bg-[#E2FDF3] rounded-full flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-8 h-8 text-[#00331F]" />
                 </div>
-                <h3 className="text-2xl font-serif font-bold text-[#212121]">RSVP Confirmed! 🎉</h3>
-                <p className="text-[#444444]">Thank you, {rsvpData.name}! We can&apos;t wait to celebrate with you.</p>
+                <h3 className="text-2xl font-serif font-bold text-[#212121]">
+                  {rsvpResult.duplicate_prevented ? "Duplicate Retry Safely Ignored" : "RSVP Saved to Database!"}
+                </h3>
+                <p className="text-sm text-[#444444]">
+                  Thank you, <strong>{rsvpResult.rsvp.guest_name}</strong> ({rsvpResult.rsvp.attending ? `Attending · party of ${rsvpResult.rsvp.party_size}` : "Declined"}).
+                </p>
+                <p className="text-xs font-mono text-[#5331C6] bg-violet-50 rounded-lg px-3 py-2 break-all">
+                  request_id: {rsvpResult.rsvp.request_id}
+                </p>
+                {rsvpRetryNote && (
+                  <p className="text-xs text-[#00331F] bg-[#E2FDF3] rounded-lg px-3 py-2 font-medium">
+                    {rsvpRetryNote}
+                  </p>
+                )}
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleRsvpRetry}
+                    disabled={rsvpSubmitting}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full border border-[#5331C6] text-[#5331C6] text-xs font-semibold hover:bg-[#5331C6]/5 disabled:opacity-50"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" /> Test 4 Simultaneous Retries
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRsvpResult(null);
+                      setRsvpRequestId("");
+                      setRsvpRetryNote("");
+                      setRsvpData({ name: "", email: "", attending: "yes", partySize: "2", meal: "Vegetarian", message: "" });
+                    }}
+                    className="flex-1 px-4 py-2.5 rounded-full bg-[#5331C6] text-white text-xs font-semibold hover:bg-[#4225a8]"
+                  >
+                    Submit Another RSVP
+                  </button>
+                </div>
+                <Link href="/dashboard/rsvps" className="inline-block text-xs font-semibold text-[#5331C6] hover:underline pt-1">
+                  Open Couple Guest RSVP Dashboard →
+                </Link>
               </div>
             ) : (
               <form onSubmit={handleRsvpSubmit} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
@@ -302,31 +421,40 @@ export default function WeddingPage() {
                   <input required type="email" placeholder="you@example.com" value={rsvpData.email} onChange={(e) => setRsvpData((d) => ({ ...d, email: e.target.value }))}
                     className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#5331C6]/30 focus:border-[#5331C6]" />
                 </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#212121] mb-1.5">Bringing a +1?</label>
-                  <select value={rsvpData.plusOne} onChange={(e) => setRsvpData((d) => ({ ...d, plusOne: e.target.value }))}
-                    className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#5331C6]/30 focus:border-[#5331C6] bg-white">
-                    <option>No</option>
-                    <option>Yes</option>
-                  </select>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-semibold text-[#212121] mb-1.5">Attending?</label>
+                    <select value={rsvpData.attending} onChange={(e) => setRsvpData((d) => ({ ...d, attending: e.target.value, partySize: e.target.value === "yes" ? (d.partySize === "0" ? "1" : d.partySize) : "0" }))}
+                      className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#5331C6]/30 focus:border-[#5331C6] bg-white">
+                      <option value="yes">Yes, attending</option>
+                      <option value="no">Unable to attend</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-[#212121] mb-1.5">Party Size (1–6)</label>
+                    <input type="number" min={rsvpData.attending === "yes" ? 1 : 0} max={rsvpData.attending === "yes" ? 6 : 0} disabled={rsvpData.attending === "no"} value={rsvpData.attending === "yes" ? rsvpData.partySize : "0"} onChange={(e) => setRsvpData((d) => ({ ...d, partySize: e.target.value }))}
+                      className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#5331C6]/30 focus:border-[#5331C6] disabled:bg-gray-100" />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-sm font-semibold text-[#212121] mb-1.5">Meal Preference</label>
-                  <select value={rsvpData.meal} onChange={(e) => setRsvpData((d) => ({ ...d, meal: e.target.value }))}
-                    className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#5331C6]/30 focus:border-[#5331C6] bg-white">
-                    <option>Vegetarian</option>
-                    <option>Non-Vegetarian</option>
-                    <option>Vegan</option>
-                    <option>Jain</option>
-                  </select>
-                </div>
+                {rsvpData.attending === "yes" && (
+                  <div>
+                    <label className="block text-sm font-semibold text-[#212121] mb-1.5">Meal Preference</label>
+                    <select value={rsvpData.meal} onChange={(e) => setRsvpData((d) => ({ ...d, meal: e.target.value }))}
+                      className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#5331C6]/30 focus:border-[#5331C6] bg-white">
+                      <option>Vegetarian</option>
+                      <option>Non-Vegetarian</option>
+                      <option>Vegan</option>
+                      <option>Jain</option>
+                    </select>
+                  </div>
+                )}
                 <div>
                   <label className="block text-sm font-semibold text-[#212121] mb-1.5">Message to the Couple</label>
                   <textarea rows={3} placeholder="Wishing you both a lifetime of happiness..." value={rsvpData.message} onChange={(e) => setRsvpData((d) => ({ ...d, message: e.target.value }))}
                     className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#5331C6]/30 focus:border-[#5331C6] resize-none" />
                 </div>
-                <button type="submit" className="w-full py-3.5 rounded-full bg-[#5331C6] text-white font-semibold hover:bg-[#4225a8] transition-colors shadow-sm">
-                  Confirm My RSVP 🎉
+                <button type="submit" disabled={rsvpSubmitting} className="w-full py-3.5 rounded-full bg-[#5331C6] text-white font-semibold hover:bg-[#4225a8] transition-colors shadow-sm disabled:opacity-50">
+                  {rsvpSubmitting ? "Saving RSVP..." : "Confirm My RSVP"}
                 </button>
               </form>
             )}
@@ -419,17 +547,18 @@ export default function WeddingPage() {
       <footer className="bg-white border-t border-gray-200 py-10 mt-16 text-center">
         <p className="text-2xl font-serif text-[#5331C6] mb-2">With love from Priya & Rohit 💍</p>
         <p className="text-xs text-[#444444]">Powered by Wedding Gift Registry Platform</p>
-        <p className="text-xs text-[#888] mt-1">© 2026 Wedding Gift Registry. The 0% Cash Fund Fee Guarantee.</p>
+        <p className="text-xs text-[#888] mt-1">© 2026 Digital Wedding Gift Registry. 1.5% platform fee; optional 2% gateway coverage.</p>
       </footer>
 
       {/* ── Gift Detail Modal ───────────────────────────────────── */}
       {selectedGift && (
         <GiftingModal
-          weddingId={WEDDING_DATA.weddingId}
+          weddingId={weddingId}
           weddingSlug={WEDDING_DATA.slug}
           coupleTitle={`${WEDDING_DATA.bride} & ${WEDDING_DATA.groom}`}
           gift={selectedGift}
           goals={goals}
+          selectedGoalId={goals.find((g) => g.title.toLowerCase().includes(selectedGift.name.split(" ")[0].toLowerCase()))?.id}
           onClose={() => setSelectedGift(null)}
           onSuccess={() => setSelectedGift(null)}
           onAddToCart={addToCart}

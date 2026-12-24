@@ -24,7 +24,8 @@ interface GiftingModalProps {
   weddingSlug?: string;
   coupleTitle: string;
   coupleImage?: string;
-  gift: GiftItem;
+  gift?: GiftItem;
+  selectedGoalId?: string;
   goals?: { id: string; title: string; image?: string }[];
   onClose: () => void;
   onSuccess: () => void;
@@ -34,12 +35,22 @@ interface GiftingModalProps {
 export default function GiftingModal({
   weddingId,
   coupleTitle,
-  gift,
+  gift: propGift,
+  selectedGoalId,
   goals = [],
   onClose,
   onSuccess,
   onAddToCart,
 }: GiftingModalProps) {
+  const matchedGoal = goals.find((g) => g.id === selectedGoalId) || goals[0];
+  const gift: GiftItem = propGift || {
+    id: matchedGoal?.id || "general-fund",
+    type: "cash",
+    name: matchedGoal?.title || "Wedding Shagun Blessing",
+    description: "Contribute to our wedding milestone fund. Platform fee is 1.5%; optional 2% gateway fee coverage keeps net payout higher.",
+    image: matchedGoal?.image || "https://picsum.photos/seed/shagun-fund/400/400",
+    badge: "Milestone Fund",
+  };
   const [activeThumb, setActiveThumb] = useState(0);
   const [qty, setQty] = useState(1);
   const [amount, setAmount] = useState(2100);
@@ -80,7 +91,7 @@ export default function GiftingModal({
     if (effectiveAmount < 100) { setError("Minimum gift amount is ₹100"); return; }
     setError(""); setLoading(true);
     try {
-      const goalId = goals[0]?.id || "";
+      const goalId = selectedGoalId || goals.find((g) => g.id === gift.id)?.id || goals[0]?.id || "";
       const initResponse = await api.initiateGift({
         wedding_id: weddingId,
         goal_id: goalId || undefined,
@@ -304,7 +315,7 @@ export default function GiftingModal({
 
                     <div className="flex items-center justify-center gap-1 text-[10px] text-[#444444]">
                       <ShieldCheck className="w-3.5 h-3.5 text-[#5331C6]" />
-                      <span>256-bit encryption • 0% Cash Fund Fees</span>
+                      <span>Test mode checkout • 1.5% platform fee applies</span>
                     </div>
                   </form>
                 </>
@@ -337,11 +348,31 @@ export default function GiftingModal({
                     className="w-full py-3 rounded-full bg-[#5331C6] hover:bg-[#4225a8] text-white font-semibold text-sm transition-colors shadow-sm">
                     Add to Cart
                   </button>
-                  <button className="w-full py-3 rounded-full border border-[#5331C6] text-[#5331C6] font-semibold text-sm hover:bg-[#5331C6]/5 transition-colors">
-                    Buy Now
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onAddToCart?.(gift);
+                      setConfirmedReceipt({
+                        receiptId: `CART-${Math.floor(100000 + Math.random() * 900000)}`,
+                        grossAmount: (gift.price || 0) * qty,
+                        guestName: guestName.trim() || "Registry Guest",
+                        milestone: `${gift.name} (x${qty})`,
+                        timestamp: new Date().toLocaleString("en-IN"),
+                      });
+                    }}
+                    className="w-full py-3 rounded-full border border-[#5331C6] text-[#5331C6] font-semibold text-sm hover:bg-[#5331C6]/5 transition-colors"
+                  >
+                    Reserve Gift Now
                   </button>
-                  <button className="w-full py-2.5 rounded-full border border-gray-300 text-[#444444] font-medium text-sm hover:bg-gray-50 transition-colors">
-                    Mark as Purchased
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onAddToCart?.(gift);
+                      onClose();
+                    }}
+                    className="w-full py-2.5 rounded-full border border-gray-300 text-[#444444] font-medium text-sm hover:bg-gray-50 transition-colors"
+                  >
+                    Mark as Purchased (Add to Cart)
                   </button>
 
                   <div className="flex items-center justify-center gap-1 text-[11px] text-[#444444] pt-1">

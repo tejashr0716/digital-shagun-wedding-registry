@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, use, useCallback } from "react";
 import {
-  Clock, ShieldCheck, ChevronDown, Gift
+  Clock, ShieldCheck, Gift
 } from "lucide-react";
 import { api } from "@/lib/api";
 import GiftingModal from "@/components/GiftingModal";
@@ -223,10 +223,9 @@ export default function PublicWeddingPage({ params }: { params: Promise<{ slug: 
           </div>
 
           <div className="flex items-center gap-5 sm:gap-8 font-sans">
-            <span className="hidden md:inline hover:underline cursor-pointer">About Registry</span>
-            <span className="hidden sm:inline hover:underline cursor-pointer">Support: 1-800-WED-GIFT</span>
+            <button type="button" onClick={() => setActiveTab("faqs")} className="hidden md:inline hover:underline">About Registry</button>
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#284B43]">
-              <ShieldCheck className="w-4 h-4" /> The 0% Cash Fund Fee Guarantee
+              <ShieldCheck className="w-4 h-4" /> 1.5% Platform Fee (Test Mode)
             </span>
             {cartCount > 0 && (
               <span className="px-2.5 py-0.5 rounded-full bg-[#1A1A1A] text-white font-mono text-[11px]">
@@ -241,35 +240,26 @@ export default function PublicWeddingPage({ params }: { params: Promise<{ slug: 
       <div className="border-b border-[#ECEAE5] bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap justify-between items-center gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+            {(["ALL", "HONEYMOON", "DOWNPAYMENT", "CUSTOM"] as const).map((cat) => (
               <button
-                onClick={() => setSelectedCategory(selectedCategory === "ALL" ? "HONEYMOON" : "ALL")}
-                className="px-4 py-2 rounded-full border border-[#D1CFCA] text-xs font-medium text-[#1A1A1A] bg-white hover:border-[#1A1A1A] transition-colors flex items-center gap-1.5"
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-4 py-2 rounded-full border text-xs font-medium transition-colors ${
+                  selectedCategory === cat
+                    ? "bg-[#1A1A1A] text-white border-[#1A1A1A]"
+                    : "border-[#D1CFCA] text-[#1A1A1A] bg-white hover:border-[#1A1A1A]"
+                }`}
               >
-                All Categories <ChevronDown className="w-3.5 h-3.5 text-[#757575]" />
+                {cat === "ALL" ? "All Categories" : cat.charAt(0) + cat.slice(1).toLowerCase()}
               </button>
-            </div>
-
-            <button className="px-4 py-2 rounded-full border border-[#D1CFCA] text-xs font-medium text-[#1A1A1A] bg-white hover:border-[#1A1A1A] transition-colors flex items-center gap-1.5">
-              Price <ChevronDown className="w-3.5 h-3.5 text-[#757575]" />
-            </button>
-
-            <button className="px-4 py-2 rounded-full border border-[#D1CFCA] text-xs font-medium text-[#1A1A1A] bg-white hover:border-[#1A1A1A] transition-colors flex items-center gap-1.5">
-              All availability <ChevronDown className="w-3.5 h-3.5 text-[#757575]" />
-            </button>
-
-            <button className="px-4 py-2 rounded-full border border-[#D1CFCA] text-xs font-medium text-[#1A1A1A] bg-white hover:border-[#1A1A1A] transition-colors flex items-center gap-1.5">
-              All stores <ChevronDown className="w-3.5 h-3.5 text-[#757575]" />
-            </button>
+            ))}
           </div>
 
           <div className="flex items-center gap-3">
             <span className="text-xs text-[#757575] font-sans">
-              {goals.length + samplePhysicalGifts.length} gifts
+              {goals.filter((g: any) => selectedCategory === "ALL" || g.category === selectedCategory).length + samplePhysicalGifts.length} gifts
             </span>
-            <button className="px-4 py-2 rounded-full border border-[#D1CFCA] text-xs font-medium text-[#1A1A1A] bg-white hover:border-[#1A1A1A] transition-colors flex items-center gap-1.5">
-              Featured <ChevronDown className="w-3.5 h-3.5 text-[#757575]" />
-            </button>
           </div>
         </div>
 
@@ -314,7 +304,7 @@ export default function PublicWeddingPage({ params }: { params: Promise<{ slug: 
             {/* 4-Column Registry Item Grid (Matching step_94.png) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {/* Cash Fund Card 1: Our newlywed fund */}
-              {goals.map((g: any) => (
+              {goals.filter((g: any) => selectedCategory === "ALL" || g.category === selectedCategory).map((g: any) => (
                 <div
                   key={g.id}
                   className="bg-white rounded-2xl overflow-hidden border border-[#ECEAE5] shadow-xs hover:shadow-md transition-all flex flex-col justify-between group"
@@ -577,12 +567,12 @@ export default function PublicWeddingPage({ params }: { params: Promise<{ slug: 
                     <div className="flex justify-between items-center text-xs">
                       <span className="font-bold text-[#1A1A1A]">{b.guest_name}</span>
                       <span className="font-mono text-[#506B70] font-semibold">
-                        Contributed ₹{b.amount?.toLocaleString("en-IN")}
+                        Contributed ₹{(b.gross_amount ?? b.amount ?? 0).toLocaleString("en-IN")}
                       </span>
                     </div>
-                    {b.message && (
+                    {(b.guest_message ?? b.message) && (
                       <p className="text-xs sm:text-sm text-[#4A4A4A] italic font-serif">
-                        &ldquo;{b.message}&rdquo;
+                        &ldquo;{b.guest_message ?? b.message}&rdquo;
                       </p>
                     )}
                   </div>

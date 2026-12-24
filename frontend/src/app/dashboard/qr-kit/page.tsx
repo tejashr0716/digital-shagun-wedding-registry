@@ -10,9 +10,11 @@ export default function QRKitPage() {
   const [wedding, setWedding] = useState<any>(null);
   const [copied, setCopied] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState(false);
+  const [origin, setOrigin] = useState("http://localhost:3000");
   const qrRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setOrigin(window.location.origin);
     const fetchWedding = async () => {
       try {
         const w = await api.getMyWedding();
@@ -27,7 +29,7 @@ export default function QRKitPage() {
   const slug = wedding ? wedding.slug : "priya-and-rohit";
   const bride = wedding ? wedding.bride_name : "Priya";
   const groom = wedding ? wedding.groom_name : "Rohit";
-  const fullUrl = typeof window !== "undefined" ? `${window.location.origin}/w/${slug}` : `https://shagunregistry.in/w/${slug}`;
+  const fullUrl = `${origin}/w/${slug}`;
 
   const whatsappMessage = `Namaste! We are overjoyed to celebrate our wedding milestones with you. In lieu of traditional physical gifts, your presence and heartfelt blessings are our greatest joy. If you wish to bless our journey, you can visit our digital registry here: ${fullUrl}`;
 

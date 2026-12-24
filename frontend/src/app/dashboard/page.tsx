@@ -16,6 +16,8 @@ export default function CoupleDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [payoutTriggered, setPayoutTriggered] = useState(false);
+  const [payoutNotice, setPayoutNotice] = useState("");
+  const [exportError, setExportError] = useState("");
 
   useEffect(() => {
     if (!getAuthToken()) {
@@ -42,10 +44,19 @@ export default function CoupleDashboardPage() {
 
   const handleWithdraw = () => {
     setPayoutTriggered(true);
-    setTimeout(() => {
-      alert("✅ Direct disbursement initiated via Razorpay Route to your verified bank account (UTR ref will arrive in 24 hours).");
-      setPayoutTriggered(false);
-    }, 1200);
+    setPayoutNotice(
+      "Test mode: disbursement preview logged. Real Razorpay Route bank transfers are disabled in this demo environment."
+    );
+    setPayoutTriggered(false);
+  };
+
+  const handleExportCsv = async () => {
+    setExportError("");
+    try {
+      await api.downloadLedgerCsv();
+    } catch (err: any) {
+      setExportError(err.message || "Failed to export ledger CSV");
+    }
   };
 
   if (loading) {
@@ -185,7 +196,29 @@ export default function CoupleDashboardPage() {
       </div>
 
       {/* Quick Navigation Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {payoutNotice && (
+        <div className="p-4 rounded-2xl bg-[#EEF4F2] border border-[#D5E4E0] text-xs text-[#284B43] font-medium">
+          {payoutNotice}
+        </div>
+      )}
+      {exportError && (
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+          {exportError}
+        </div>
+      )}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <Link
+          href="/dashboard/rsvps"
+          className="p-5 rounded-2xl bg-white border border-[#ECEAE5] shadow-zola hover:border-[#1A1A1A] transition-all flex items-center gap-3.5 group"
+        >
+          <div className="p-2.5 rounded-full bg-stone-100 text-[#1A1A1A] group-hover:bg-[#1A1A1A] group-hover:text-white transition-colors">
+            <CheckCircle2 className="w-4 h-4" />
+          </div>
+          <div>
+            <h4 className="text-xs font-bold text-[#1A1A1A]">Guest RSVPs</h4>
+            <span className="text-[11px] text-[#757575]">Attendance &amp; Meals</span>
+          </div>
+        </Link>
         <Link
           href="/dashboard/goals"
           className="p-5 rounded-2xl bg-white border border-[#ECEAE5] shadow-zola hover:border-[#1A1A1A] transition-all flex items-center gap-3.5 group"
@@ -252,14 +285,13 @@ export default function CoupleDashboardPage() {
           </div>
 
           <div className="flex gap-2">
-            <a
-              href={api.getCSVExportUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={handleExportCsv}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#D1CFCA] text-xs font-semibold text-[#1A1A1A] hover:bg-stone-50 transition-colors"
             >
               <Download className="w-4 h-4" /> Export CSV
-            </a>
+            </button>
           </div>
         </div>
 

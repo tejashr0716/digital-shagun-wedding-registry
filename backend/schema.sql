@@ -1,5 +1,6 @@
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+DROP TABLE IF EXISTS rsvps CASCADE;
 DROP TABLE IF EXISTS webhook_events CASCADE;
 DROP TABLE IF EXISTS gifts CASCADE;
 DROP TABLE IF EXISTS registry_goals CASCADE;
@@ -66,7 +67,26 @@ CREATE TABLE webhook_events (
     processed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+CREATE TABLE rsvps (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    wedding_id UUID NOT NULL REFERENCES weddings(id) ON DELETE CASCADE,
+    request_id VARCHAR(100) UNIQUE NOT NULL,
+    guest_name VARCHAR(150) NOT NULL,
+    guest_email VARCHAR(255) NOT NULL,
+    attending BOOLEAN NOT NULL,
+    party_size INTEGER NOT NULL,
+    meal_preference VARCHAR(40) NOT NULL DEFAULT 'Vegetarian',
+    message TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    CONSTRAINT chk_rsvp_party_size CHECK (
+        (attending = TRUE AND party_size >= 1 AND party_size <= 6)
+        OR (attending = FALSE AND party_size = 0)
+    )
+);
+
 CREATE INDEX idx_weddings_slug ON weddings(slug);
 CREATE INDEX idx_registry_goals_wedding ON registry_goals(wedding_id);
 CREATE INDEX idx_gifts_wedding_status ON gifts(wedding_id, payment_status);
 CREATE INDEX idx_gifts_goal_id ON gifts(goal_id);
+CREATE INDEX idx_rsvps_wedding_id ON rsvps(wedding_id);
+CREATE UNIQUE INDEX idx_rsvps_request_id ON rsvps(request_id);
