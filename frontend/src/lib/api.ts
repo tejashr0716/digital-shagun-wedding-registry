@@ -96,6 +96,8 @@ export const api = {
     venue?: string;
     story?: string;
     cover_image_url?: string;
+    gallery_photos?: string[];
+    live_stream_url?: string;
     slug?: string;
   }) =>
     apiFetch("/api/v1/weddings/", {
@@ -121,6 +123,8 @@ export const api = {
 
   getLiveTicker: (slug: string) => apiFetch(`/api/v1/weddings/${encodeURIComponent(slug)}/live-ticker`),
 
+  getGoalTemplates: () => apiFetch("/api/v1/goals/templates"),
+
   listMyGoals: () => apiFetch("/api/v1/goals/my-goals"),
 
   createGoal: (payload: {
@@ -130,10 +134,22 @@ export const api = {
     cover_image_url?: string;
     show_target_amount?: boolean;
     is_active?: boolean;
+    steps?: { title: string; target_amount: number; sort_order?: number }[];
   }) =>
     apiFetch("/api/v1/goals/", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+
+  addGoalStep: (goalId: string, payload: { title: string; target_amount: number; sort_order?: number }) =>
+    apiFetch(`/api/v1/goals/${encodeURIComponent(goalId)}/steps`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteGoalStep: (goalId: string, stepId: string) =>
+    apiFetch(`/api/v1/goals/${encodeURIComponent(goalId)}/steps/${encodeURIComponent(stepId)}`, {
+      method: "DELETE",
     }),
 
   deleteGoal: (id: string) =>
@@ -144,6 +160,7 @@ export const api = {
   initiateGift: (payload: {
     wedding_id: string;
     goal_id?: string;
+    goal_step_id?: string;
     guest_name: string;
     guest_phone?: string;
     guest_message?: string;

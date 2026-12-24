@@ -27,6 +27,8 @@ class WeddingBase(BaseModel):
     venue: Optional[str] = None
     story: Optional[str] = None
     cover_image_url: Optional[str] = None
+    gallery_photos: Optional[List[str]] = None
+    live_stream_url: Optional[str] = None
 
 class WeddingCreate(WeddingBase):
     slug: Optional[str] = None
@@ -38,6 +40,8 @@ class WeddingUpdate(BaseModel):
     venue: Optional[str] = None
     story: Optional[str] = None
     cover_image_url: Optional[str] = None
+    gallery_photos: Optional[List[str]] = None
+    live_stream_url: Optional[str] = None
     slug: Optional[str] = None
 
 class PayoutKYCUpdate(BaseModel):
@@ -57,17 +61,34 @@ class WeddingOut(WeddingBase):
     class Config:
         from_attributes = True
 
-# Registry Goal Schemas
+# Registry Goal & Step Schemas
+class GoalStepCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=150)
+    target_amount: float = Field(..., gt=0)
+    sort_order: int = 0
+
+class GoalStepOut(BaseModel):
+    id: uuid.UUID
+    goal_id: uuid.UUID
+    title: str
+    target_amount: float
+    collected_amount: float
+    percentage_funded: float = 0.0
+    sort_order: int = 0
+
+    class Config:
+        from_attributes = True
+
 class RegistryGoalBase(BaseModel):
     title: str
-    category: str  # 'HONEYMOON', 'DOWNPAYMENT', 'CHARITY', 'CUSTOM'
-    target_amount: float
+    category: str  # 'HOUSE', 'HONEYMOON', 'CAR', 'DOWNPAYMENT', 'CHARITY', 'CUSTOM'
+    target_amount: float = Field(..., gt=0)
     cover_image_url: Optional[str] = None
     show_target_amount: bool = True
     is_active: bool = True
 
 class RegistryGoalCreate(RegistryGoalBase):
-    pass
+    steps: Optional[List[GoalStepCreate]] = None
 
 class RegistryGoalUpdate(BaseModel):
     title: Optional[str] = None
@@ -82,6 +103,7 @@ class RegistryGoalOut(RegistryGoalBase):
     wedding_id: uuid.UUID
     collected_amount: float
     percentage_funded: float = 0.0
+    steps: List[GoalStepOut] = Field(default_factory=list)
     created_at: datetime
 
     class Config:
@@ -91,6 +113,7 @@ class RegistryGoalOut(RegistryGoalBase):
 class GiftInitiateRequest(BaseModel):
     wedding_id: uuid.UUID
     goal_id: Optional[uuid.UUID] = None
+    goal_step_id: Optional[uuid.UUID] = None
     guest_name: str
     guest_phone: Optional[str] = None
     guest_message: Optional[str] = None
@@ -116,7 +139,9 @@ class GiftOut(BaseModel):
     id: uuid.UUID
     wedding_id: uuid.UUID
     goal_id: Optional[uuid.UUID] = None
+    goal_step_id: Optional[uuid.UUID] = None
     goal_title: Optional[str] = None
+    step_title: Optional[str] = None
     guest_name: str
     guest_phone: Optional[str] = None
     guest_message: Optional[str] = None
@@ -138,6 +163,7 @@ class PublicWeddingView(BaseModel):
     recent_blessings: List[GiftOut]
     total_blessings_count: int
     total_collected_gross: float
+    public_payment_details: Optional[Dict[str, Any]] = None
 
 # Couple Dashboard Analytics
 class DashboardOverview(BaseModel):

@@ -10,7 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.database import get_db
-from app.models import User, Wedding, RegistryGoal, Gift
+from app.models import User, Wedding, RegistryGoal, GoalStep, Gift
 from app.schemas import (
     GiftInitiateRequest, GiftInitiateResponse,
     GiftVerifyRequest, GiftOut
@@ -49,6 +49,18 @@ async def initiate_gift_payment(
         g_res = await db.execute(g_stmt)
         goal = g_res.scalar_one_or_none()
 
+    # If goal_step_id is provided, verify it belongs to the goal & wedding
+    goal_step = None
+    if req.goal_step_id:
+        s_stmt = select(GoalStep).where(GoalStep.id == req.goal_step_id)
+        if goal:
+            s_stmt = s_stmt.where(GoalStep.goal_id == goal.id)
+        goal_step = (await db.execute(s_stmt)).scalar_one_or_none()
+        if not goal_step:
+            raise HTTPException(status_code=404, detail="Selected goal step not found")
+        if not goal:
+            goal = (await db.execute(select(RegistryGoal).where(RegistryGoal.id == goal_step.goal_id, RegistryGoal.wedding_id == req.wedding_id))).scalar_one_or_none()
+
     base_amount = req.amount
     # If guest opted to cover 2% transaction fee
     if req.cover_fee_by_guest:
@@ -63,6 +75,7 @@ async def initiate_gift_payment(
     gift = Gift(
         wedding_id=wedding.id,
         goal_id=goal.id if goal else None,
+        goal_step_id=goal_step.id if goal_step else None,
         guest_name=req.guest_name.strip(),
         guest_phone=req.guest_phone.strip() if req.guest_phone else None,
         guest_message=req.guest_message.strip() if req.guest_message else None,
@@ -142,7 +155,7 @@ async def verify_gift_payment(
     gift.razorpay_payment_id = req.razorpay_payment_id
     gift.razorpay_order_id = req.razorpay_order_id
 
-    # Atomically update goal balance
+    # Atomically update goal & optional small-step balance
     goal_title = "General Blessings Fund"
     if gift.goal_id:
         g_stmt = select(RegistryGoal).where(RegistryGoal.id == gift.goal_id).with_for_update()
@@ -151,6 +164,12 @@ async def verify_gift_payment(
         if goal:
             goal.collected_amount = RegistryGoal.collected_amount + gift.net_amount
             goal_title = goal.title
+    if gift.goal_step_id:
+        gs_res = await db.execute(select(GoalStep).where(GoalStep.id == gift.goal_step_id).with_for_update())
+        gs = gs_res.scalar_one_or_none()
+        if gs:
+            gs.collected_amount = GoalStep.collected_amount + gift.net_amount
+            goal_title = f"{goal_title} · {gs.title}"
 
     # Retrieve wedding slug for cache invalidation & live ticker
     w_stmt = select(Wedding).where(Wedding.id == gift.wedding_id)

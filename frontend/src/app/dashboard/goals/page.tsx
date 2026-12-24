@@ -131,11 +131,11 @@ export default function GoalsBuilderPage() {
               <div>
                 <div className="relative h-44 w-full bg-gray-100 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={goal.cover_image_url || "https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=800&q=80"}
-                    alt={goal.title}
-                    className="w-full h-full object-cover"
-                  />
+                    <img
+                      src={goal.cover_image_url || "/photos/goal-house.svg"}
+                      alt={goal.title}
+                      className="w-full h-full object-cover"
+                    />
                   <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider text-gray-800 shadow-xs">
                     {goal.category}
                   </div>
@@ -155,12 +155,27 @@ export default function GoalsBuilderPage() {
                     {goal.title}
                   </h3>
 
-                  <ProgressBar
-                    collected={goal.collected_amount}
-                    target={goal.target_amount}
-                    percentage={goal.percentage_funded}
-                    showTarget={goal.show_target_amount}
-                  />
+                    <ProgressBar
+                      collected={goal.collected_amount}
+                      target={goal.target_amount}
+                      percentage={goal.percentage_funded}
+                      showTarget={goal.show_target_amount}
+                    />
+                    {Array.isArray(goal.steps) && goal.steps.length > 0 && (
+                      <div className="pt-2 border-t border-gray-100 space-y-1.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                          {goal.steps.length} Small Steps
+                        </div>
+                        {goal.steps.map((step: any) => (
+                          <div key={step.id} className="flex items-center justify-between text-[11px] text-gray-600 gap-2">
+                            <span className="truncate">{step.title}</span>
+                            <span className="font-mono text-gray-500 shrink-0">
+                              ₹{Number(step.collected_amount || 0).toLocaleString("en-IN")} / ₹{Number(step.target_amount || 0).toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                 </div>
               </div>
 
@@ -234,7 +249,9 @@ export default function GoalsBuilderPage() {
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full px-3 py-2 text-sm rounded-xl border border-gray-300 bg-white"
                   >
+                    <option value="HOUSE">Dream House</option>
                     <option value="HONEYMOON">Honeymoon Trip</option>
+                    <option value="CAR">New Car</option>
                     <option value="DOWNPAYMENT">Home Down Payment</option>
                     <option value="CHARITY">Charity Blessing</option>
                     <option value="CUSTOM">Custom Milestone</option>

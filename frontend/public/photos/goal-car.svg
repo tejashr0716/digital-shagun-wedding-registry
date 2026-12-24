@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+<defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#231f20"/><stop offset="100%" stop-color="#4a4e69"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#bg)"/>
+<circle cx="660" cy="110" r="150" fill="#f2a65a" fill-opacity="0.12"/>
+<circle cx="130" cy="410" r="190" fill="#ffffff" fill-opacity="0.06"/>
+<g transform="translate(200,35) scale(1.0)"><path d="M115 225 L145 175 H255 L285 225 V250 H115 Z M155 252 A16 16 0 1 0 155 251 Z M245 252 A16 16 0 1 0 245 251 Z" fill="#f2a65a" fill-opacity="0.22" stroke="#f2a65a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="400" y="385" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="18" letter-spacing="6" fill="#f2a65a" font-weight="700">NEW FAMILY CAR</text>
+<text x="400" y="432" text-anchor="middle" font-family="Georgia,serif" font-size="38" fill="#ffffff" font-weight="700">First Road Trip Ahead</text>
+</svg>

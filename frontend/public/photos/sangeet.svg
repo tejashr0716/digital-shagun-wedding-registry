@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+<defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#16324f"/><stop offset="100%" stop-color="#2563eb"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#bg)"/>
+<circle cx="660" cy="110" r="150" fill="#fbbf24" fill-opacity="0.12"/>
+<circle cx="130" cy="410" r="190" fill="#ffffff" fill-opacity="0.06"/>
+<g transform="translate(200,35) scale(1.0)"><path d="M120 220 Q200 100 280 220 M160 220 Q200 140 240 220" fill="#fbbf24" fill-opacity="0.22" stroke="#fbbf24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="400" y="385" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="18" letter-spacing="6" fill="#fbbf24" font-weight="700">SANGEET NIGHT</text>
+<text x="400" y="432" text-anchor="middle" font-family="Georgia,serif" font-size="38" fill="#ffffff" font-weight="700">Music, Dance &amp; Lights</text>
+</svg>

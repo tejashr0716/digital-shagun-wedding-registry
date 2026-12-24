@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+<defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4f1d2e"/><stop offset="100%" stop-color="#9f2e53"/></linearGradient></defs>
+<rect width="800" height="500" fill="url(#bg)"/>
+<circle cx="660" cy="110" r="150" fill="#fde68a" fill-opacity="0.12"/>
+<circle cx="130" cy="410" r="190" fill="#ffffff" fill-opacity="0.06"/>
+<g transform="translate(200,35) scale(1.0)"><path d="M200 95 L235 190 L200 245 L165 190 Z" fill="#fde68a" fill-opacity="0.22" stroke="#fde68a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="400" y="385" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="18" letter-spacing="6" fill="#fde68a" font-weight="700">THE CEREMONY</text>
+<text x="400" y="432" text-anchor="middle" font-family="Georgia,serif" font-size="38" fill="#ffffff" font-weight="700">Sacred Vows &amp; Pheras</text>
+</svg>

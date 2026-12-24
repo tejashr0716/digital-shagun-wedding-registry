@@ -9,7 +9,7 @@ import uuid
 from datetime import date, datetime, timezone, timedelta
 from sqlalchemy import select, delete
 from app.database import AsyncSessionLocal
-from app.models import User, Wedding, RegistryGoal, Gift, WebhookEvent, RSVP
+from app.models import User, Wedding, RegistryGoal, GoalStep, Gift, WebhookEvent, RSVP
 
 async def run_seed():
     print("🌱 Starting database seed...")
@@ -18,6 +18,7 @@ async def run_seed():
         await session.execute(delete(RSVP))
         await session.execute(delete(WebhookEvent))
         await session.execute(delete(Gift))
+        await session.execute(delete(GoalStep))
         await session.execute(delete(RegistryGoal))
         await session.execute(delete(Wedding))
         await session.execute(delete(User))
@@ -50,7 +51,14 @@ async def run_seed():
                 "In lieu of traditional boxed gifts, your love and contributions toward our dream milestones "
                 "mean the world to us!"
             ),
-            cover_image_url="https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1600&q=80",
+            cover_image_url="/photos/couple-hero.svg",
+            gallery_photos=[
+                "/photos/couple-hero.svg",
+                "/photos/ceremony.svg",
+                "/photos/sangeet.svg",
+                "/photos/reception.svg",
+            ],
+            live_stream_url="",
             payout_bank_account={
                 "account_number": "********4921",
                 "full_account_number": "50100482914921",
@@ -64,15 +72,15 @@ async def run_seed():
         session.add(wedding)
         await session.flush()
 
-        # 3. Create 3 Active Registry Goals
+        # 3. Create 3 Active Dream Goals with Small Step-by-Step Budgets
         goal1 = RegistryGoal(
             id=uuid.uuid4(),
             wedding_id=wedding.id,
             title="Honeymoon in the Amalfi Coast & Tuscany",
             category="HONEYMOON",
             target_amount=300000.00,
-            collected_amount=0.00,  # Will be calculated from gifts
-            cover_image_url="https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80",
+            collected_amount=0.00,
+            cover_image_url="/photos/goal-honeymoon.svg",
             show_target_amount=True,
             is_active=True
         )
@@ -80,11 +88,11 @@ async def run_seed():
         goal2 = RegistryGoal(
             id=uuid.uuid4(),
             wedding_id=wedding.id,
-            title="First Family Home Down Payment",
-            category="DOWNPAYMENT",
-            target_amount=1000000.00,
+            title="Build Our Dream House",
+            category="HOUSE",
+            target_amount=1500000.00,
             collected_amount=0.00,
-            cover_image_url="https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&q=80",
+            cover_image_url="/photos/goal-house.svg",
             show_target_amount=True,
             is_active=True
         )
@@ -92,16 +100,39 @@ async def run_seed():
         goal3 = RegistryGoal(
             id=uuid.uuid4(),
             wedding_id=wedding.id,
-            title="Eco-Smart Kitchen & Home Appliances Fund",
-            category="CUSTOM",
-            target_amount=150000.00,
+            title="Buy Our New Family Car",
+            category="CAR",
+            target_amount=1200000.00,
             collected_amount=0.00,
-            cover_image_url="https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80",
+            cover_image_url="/photos/goal-car.svg",
             show_target_amount=True,
             is_active=True
         )
 
         session.add_all([goal1, goal2, goal3])
+        await session.flush()
+
+        # Small steps for each dream goal
+        honeymoon_steps = [
+            GoalStep(goal_id=goal1.id, title="Return Flights", target_amount=110000.00, collected_amount=16000.00, sort_order=0),
+            GoalStep(goal_id=goal1.id, title="Coastal Villa Stay", target_amount=110000.00, collected_amount=10596.00, sort_order=1),
+            GoalStep(goal_id=goal1.id, title="Local Sightseeing & Rail", target_amount=45000.00, collected_amount=0.00, sort_order=2),
+            GoalStep(goal_id=goal1.id, title="Candlelight Dinners", target_amount=35000.00, collected_amount=0.00, sort_order=3),
+        ]
+        house_steps = [
+            GoalStep(goal_id=goal2.id, title="Land & Registration", target_amount=400000.00, collected_amount=35000.00, sort_order=0),
+            GoalStep(goal_id=goal2.id, title="Foundation & Cement", target_amount=300000.00, collected_amount=25086.00, sort_order=1),
+            GoalStep(goal_id=goal2.id, title="Brickwork & Roofing", target_amount=350000.00, collected_amount=0.00, sort_order=2),
+            GoalStep(goal_id=goal2.id, title="Electrical & Plumbing", target_amount=200000.00, collected_amount=0.00, sort_order=3),
+            GoalStep(goal_id=goal2.id, title="Interior & Furniture", target_amount=250000.00, collected_amount=0.00, sort_order=4),
+        ]
+        car_steps = [
+            GoalStep(goal_id=goal3.id, title="Booking & Down Payment", target_amount=750000.00, collected_amount=6994.00, sort_order=0),
+            GoalStep(goal_id=goal3.id, title="RTO Registration & Insurance", target_amount=250000.00, collected_amount=0.00, sort_order=1),
+            GoalStep(goal_id=goal3.id, title="Safety Dashcam & Accessories", target_amount=120000.00, collected_amount=0.00, sort_order=2),
+            GoalStep(goal_id=goal3.id, title="First Road Trip Fuel", target_amount=80000.00, collected_amount=0.00, sort_order=3),
+        ]
+        session.add_all(honeymoon_steps + house_steps + car_steps)
         await session.flush()
 
         # 4. Create 10 Sample Gifts

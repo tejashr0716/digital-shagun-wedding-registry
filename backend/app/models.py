@@ -35,6 +35,8 @@ class Wedding(Base):
     venue = Column(String(255), nullable=True)
     story = Column(Text, nullable=True)
     cover_image_url = Column(Text, nullable=True)
+    gallery_photos = Column(JSON, nullable=True, default=list)
+    live_stream_url = Column(Text, nullable=True)
     payout_bank_account = Column(JSON, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
 
@@ -60,6 +62,22 @@ class RegistryGoal(Base):
 
     wedding = relationship("Wedding", back_populates="goals")
     gifts = relationship("Gift", back_populates="goal")
+    steps = relationship("GoalStep", back_populates="goal", cascade="all, delete-orphan", order_by="GoalStep.sort_order")
+
+
+class GoalStep(Base):
+    __tablename__ = "goal_steps"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    goal_id = Column(UUID(as_uuid=True), ForeignKey("registry_goals.id", ondelete="CASCADE"), nullable=False, index=True)
+    title = Column(String(150), nullable=False)
+    target_amount = Column(Numeric(12, 2), nullable=False)
+    collected_amount = Column(Numeric(12, 2), default=0.00, nullable=False)
+    sort_order = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+    goal = relationship("RegistryGoal", back_populates="steps")
+    gifts = relationship("Gift", back_populates="goal_step")
 
 
 class Gift(Base):
@@ -68,6 +86,7 @@ class Gift(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     wedding_id = Column(UUID(as_uuid=True), ForeignKey("weddings.id", ondelete="CASCADE"), nullable=False, index=True)
     goal_id = Column(UUID(as_uuid=True), ForeignKey("registry_goals.id", ondelete="SET NULL"), nullable=True, index=True)
+    goal_step_id = Column(UUID(as_uuid=True), ForeignKey("goal_steps.id", ondelete="SET NULL"), nullable=True, index=True)
     guest_name = Column(String(150), nullable=False)
     guest_phone = Column(String(20), nullable=True)
     guest_message = Column(Text, nullable=True)
@@ -81,6 +100,7 @@ class Gift(Base):
 
     wedding = relationship("Wedding", back_populates="gifts")
     goal = relationship("RegistryGoal", back_populates="gifts")
+    goal_step = relationship("GoalStep", back_populates="gifts")
 
 
 class WebhookEvent(Base):

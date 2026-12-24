@@ -7,10 +7,10 @@ from sqlalchemy import select, func, desc
 from sqlalchemy.orm import selectinload
 
 from app.database import get_db
-from app.models import User, Wedding, RegistryGoal, Gift
+from app.models import User, Wedding, RegistryGoal, GoalStep, Gift
 from app.schemas import (
     WeddingCreate, WeddingUpdate, WeddingOut,
-    PayoutKYCUpdate, PublicWeddingView, RegistryGoalOut, GiftOut
+    PayoutKYCUpdate, PublicWeddingView, RegistryGoalOut, GoalStepOut, GiftOut
 )
 from app.routers.auth import get_current_user
 from app.services.redis_service import cache_get_json, cache_set_json, invalidate_cache, get_recent_live_blessings
@@ -57,7 +57,14 @@ async def create_or_update_wedding_event(
             event_date=payload.event_date,
             venue=payload.venue,
             story=payload.story,
-            cover_image_url=payload.cover_image_url or "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80"
+            cover_image_url=payload.cover_image_url or "/photos/couple-hero.svg",
+            gallery_photos=payload.gallery_photos or [
+                "/photos/couple-hero.svg",
+                "/photos/ceremony.svg",
+                "/photos/sangeet.svg",
+                "/photos/reception.svg",
+            ],
+            live_stream_url=payload.live_stream_url,
         )
         db.add(wedding)
     else:
@@ -68,6 +75,10 @@ async def create_or_update_wedding_event(
         wedding.story = payload.story
         if payload.cover_image_url:
             wedding.cover_image_url = payload.cover_image_url
+        if payload.gallery_photos is not None:
+            wedding.gallery_photos = payload.gallery_photos
+        if payload.live_stream_url is not None:
+            wedding.live_stream_url = payload.live_stream_url
         if payload.slug:
             wedding.slug = payload.slug
 
@@ -136,7 +147,7 @@ async def get_public_wedding_view(slug: str, db: AsyncSession = Depends(get_db))
         return cached
 
     stmt = select(Wedding).options(
-        selectinload(Wedding.goals)
+        selectinload(Wedding.goals).selectinload(RegistryGoal.steps)
     ).where(Wedding.slug == slug)
     res = await db.execute(stmt)
     wedding = res.scalar_one_or_none()
@@ -160,12 +171,24 @@ async def get_public_wedding_view(slug: str, db: AsyncSession = Depends(get_db))
     count_res = await db.execute(count_stmt)
     total_count, total_gross = count_res.one()
 
-    # Format goals with percentage funded
+    # Format goals with percentage funded and nested small steps
     goals_out = []
     for g in sorted(wedding.goals, key=lambda x: x.created_at):
         if not g.is_active:
             continue
         pct = float((g.collected_amount / g.target_amount) * 100) if g.target_amount > 0 else 0.0
+        steps_out = [
+            GoalStepOut(
+                id=s.id,
+                goal_id=s.goal_id,
+                title=s.title,
+                target_amount=float(s.target_amount),
+                collected_amount=float(s.collected_amount),
+                percentage_funded=min(round(float((s.collected_amount / s.target_amount) * 100), 1), 100.0) if s.target_amount > 0 else 0.0,
+                sort_order=s.sort_order,
+            )
+            for s in sorted(g.steps or [], key=lambda x: (x.sort_order, x.created_at))
+        ]
         goals_out.append(RegistryGoalOut(
             id=g.id,
             wedding_id=g.wedding_id,
@@ -177,8 +200,19 @@ async def get_public_wedding_view(slug: str, db: AsyncSession = Depends(get_db))
             cover_image_url=g.cover_image_url,
             show_target_amount=g.show_target_amount,
             is_active=g.is_active,
+            steps=steps_out,
             created_at=g.created_at
         ))
+
+    bank = wedding.payout_bank_account or {}
+    public_payment = {
+        "upi_id": bank.get("upi_id"),
+        "account_holder_name": bank.get("account_holder_name"),
+        "bank_name": bank.get("bank_name"),
+        "account_number_masked": bank.get("account_number"),
+        "ifsc_code": bank.get("ifsc_code"),
+        "verified": bank.get("status") == "VERIFIED_ACTIVE",
+    } if bank else None
 
     view_data = {
         "wedding": {
@@ -191,10 +225,13 @@ async def get_public_wedding_view(slug: str, db: AsyncSession = Depends(get_db))
             "venue": wedding.venue,
             "story": wedding.story,
             "cover_image_url": wedding.cover_image_url,
-            "payout_bank_account": None,  # Hide private bank details from public view
+            "gallery_photos": wedding.gallery_photos or [],
+            "live_stream_url": wedding.live_stream_url,
+            "payout_bank_account": None,  # Hide private full bank details from public view
             "created_at": wedding.created_at.isoformat()
         },
         "goals": [g.model_dump() for g in goals_out],
+        "public_payment_details": public_payment,
         "recent_blessings": [
             {
                 "id": str(g.id),
