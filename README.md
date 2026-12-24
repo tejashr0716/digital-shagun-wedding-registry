@@ -180,3 +180,8 @@ OpenAPI contract checks, and requests the public registry from both services.
   idempotent. Conflicting retry content returns HTTP 409.
 - **Containers and CI:** Docker Compose runs the web, API, PostgreSQL, and Redis
   services. The GitHub Actions workflow builds the stack and runs backend tests.
+
+
+## Interactive browser demo
+
+[Open the project demo](https://tejashr0716.github.io/demos/#shagun). The browser example uses sample data and local state. The repository contains the full application and its verification instructions.
