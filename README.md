@@ -121,3 +121,67 @@ tests/test_api_endpoints.py::test_ledger_and_csv_export PASSED           [100%]
 
 ============================== 8 passed in 0.25s ===============================
 ```
+
+## Guest RSVP and attendance
+
+Guests can submit an RSVP on the public registry. The couple dashboard shows
+responses, accepted and declined invitations, and the expected headcount.
+The dashboard request is authenticated and scoped to the signed-in couple.
+FastAPI documents the request and response schemas at
+[Interactive API docs](http://localhost:8000/docs#/RSVPs). A client request ID
+keeps simultaneous retries from counting the same submission twice.
+
+For an existing installation, apply the additive migration before starting the
+updated backend. The full schema bootstrap is intended for a disposable database.
+
+```sh
+psql "$POSTGRES_DSN" -v ON_ERROR_STOP=1 -f backend/migrations/001_guest_rsvps.sql
+```
+
+With the demo wedding seeded, open
+[the public registry](http://localhost:3000/w/priya-and-rohit) and submit a
+response. Sign in as the demo couple to see the attendance summary update.
+
+## Run the demo with Docker Compose
+
+The Compose stack builds the Next.js frontend and FastAPI backend and waits for
+PostgreSQL and Redis. PostgreSQL loads the application schema when its data
+volume is first created. On a fresh disposable demo database, run:
+
+```sh
+docker compose up --build --wait
+docker compose exec -T backend python -m app.seed
+docker compose exec -T backend python -m pytest -q
+```
+
+The seed command clears existing records. Run it only against disposable demo
+data. Existing databases can use the additive migration above to enable RSVP
+support.
+
+Open [the registry](http://localhost:3000/w/priya-and-rohit#rsvp) and
+[the RSVP API contract](http://localhost:8000/docs#/RSVPs). To change the public
+API URL compiled into the frontend, set `NEXT_PUBLIC_API_URL` before rebuilding
+the frontend image.
+
+The [Docker Compose workflow](https://github.com/tejashr0716/digital-shagun-wedding-registry/actions/workflows/compose.yml)
+runs the frontend Jest suite, backend tests in the built image, including
+OpenAPI contract checks, and requests the public registry from both services.
+
+## Engineering evidence
+
+- **Frontend:** Next.js 16, React, TypeScript, and Tailwind CSS. The RSVP and
+  attendance components use responsive utility classes in `frontend/src`.
+- **Backend and data:** FastAPI request validation uses Pydantic. SQLAlchemy
+  models and async sessions persist wedding and RSVP data in PostgreSQL.
+- **Unit testing:** the RSVP payload builder has seven focused Jest tests. Run
+  `cd frontend && npm test`.
+- **Database reliability:** the RSVP endpoint uses a composite database key
+  and conflict-safe insert so retries with the same request ID remain
+  idempotent. Conflicting retry content returns HTTP 409.
+- **Containers and CI:** Docker Compose runs the web, API, PostgreSQL, and Redis
+  services. The GitHub Actions workflow builds the stack and runs backend tests.
+
+
+## Interactive browser demo
+
+[Open the project demo](https://tejashr0716.github.io/demos/#shagun). The browser example uses sample data and local state. The repository contains the full application and its verification instructions.
