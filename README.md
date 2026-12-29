@@ -1,123 +1,121 @@
-# 💍 Wedding Gift Crowdfunding # 💍 Digital Shagun & Wedding Gift Registry Registry Platform
+# Digital Wedding Gift — Goal-Based Registry & RSVP Platform
 
-> **Modernizing traditional Indian wedding gifting (Shagun) with UPI milestone gifting, invitation QR cards, and live reception big-screen blessings.**
+> **Modernizing traditional Indian wedding gifting (Shagun) with step-by-step dream goal budgets, auto-generated venue QR scanners, photo galleries, live broadcasts, and idempotent guest RSVPs.**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-priya--and--rohit-e11d48?style=for-the-badge&logo=heart)](http://localhost:3000/w/priya-and-rohit)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com)
-[![Next.js](https://img.shields.io/badge/Next.js%2016-Frontend-black?style=for-the-badge&logo=next.js)](https://nextjs.org)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791?style=for-the-badge&logo=postgresql)](https://www.postgresql.org)
-[![Redis](https://img.shields.io/badge/Redis-Live%20Stream-DC382D?style=for-the-badge&logo=redis)](https://redis.io)
+[![Static Preview](https://img.shields.io/badge/Static_Preview-GitHub_Pages-5331C6?style=flat-square&logo=github)](https://tejashr0716.github.io/digital-wedding-gift/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=flat-square&logo=fastapi)](https://fastapi.tiangolo.com)
+[![Next.js](https://img.shields.io/badge/Next.js_16-Frontend-000000?style=flat-square&logo=next.js)](https://nextjs.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-ACID_Ledger-336791?style=flat-square&logo=postgresql)](https://www.postgresql.org)
+[![Pytest](https://img.shields.io/badge/Pytest-21%2F21_Passed-10B981?style=flat-square&logo=pytest)](backend/tests/)
 
----
-
-## 🌟 What is Digital Shagun? (In Plain Words)
-
-At almost every Indian wedding, couples receive dozens of duplicate physical boxed gifts (clocks, dinner sets, mixer-grinders) and envelopes of cash that are easy to misplace during the reception rush.
-
-**Digital Shagun** brings traditional wedding gifting into the modern era:
-1. **Couples Pick What They Truly Need**: Instead of random gifts, couples create milestone funds for their future—such as their **Amalfi Coast Honeymoon**, **First Home Down Payment**, or **Home Appliances**.
-2. **Guests Scan & Send Blessings via UPI**: Wedding guests scan a stylish QR code printed on the invitation card or displayed on reception dinner tables, choose a suggested shagun amount (₹1,001, ₹2,100, ₹5,001, ₹11,000), and write a heartfelt blessing note.
-3. **Instant Big-Screen Celebration**: The moment a guest pays via GPay, PhonePe, or Paytm, their blessing note and gift celebration instantly appear on the venue's projector screen with confetti!
-4. **Direct Bank Deposit**: The couple receives the money straight into their verified bank account within 24 hours via Razorpay Route, with a complete itemized guest ledger.
+> **Honest Scope & Demo Status:** The GitHub Pages link ([tejashr0716.github.io/digital-wedding-gift](https://tejashr0716.github.io/digital-wedding-gift/)) is a **static browser-only preview** (sample data stays in your browser). The full FastAPI + PostgreSQL + Redis + Next.js application runs locally; payments, UPI QR checkouts, and OTP codes operate in **test mode** against a PostgreSQL ledger (no real bank settlement), and seeded couples (`Priya & Rohit`) are synthetic sample data.
 
 ---
 
-## 📱 The 10 Windows: Simple & Non-Tech Friendly Breakdown
+## Real Problem Solved
 
-| Window | What It Does (Non-Tech Explanation) | Where to See It |
-| :--- | :--- | :--- |
-| **Window 1: Instant Login** | Couple logs in using their mobile number and a 6-digit SMS code. No complicated passwords to remember. | [`/auth`](http://localhost:3000/auth) |
-| **Window 2: Wedding Story & Link** | Add bride & groom names, wedding date, venue, and couple backstory. Creates an easy shortlink like `/w/priya-and-rohit`. | [`/setup`](http://localhost:3000/setup) |
-| **Window 3: Dream Wishlist Builder** | Add life milestones you want guests to fund (Honeymoon trip, House down payment, Appliances) with target amounts and progress bars. | [`/dashboard/goals`](http://localhost:3000/dashboard/goals) |
-| **Window 4: Bank Account Setup** | Enter your bank details or UPI ID. Razorpay verifies your account so gift money lands directly in your bank account. | [`/dashboard/payout`](http://localhost:3000/dashboard/payout) |
-| **Window 5: Invitation QR Cards** | Download high-resolution QR codes to print on your wedding invitation cards or table stands, plus 1-click WhatsApp invites. | [`/dashboard/qr-kit`](http://localhost:3000/dashboard/qr-kit) |
-| **Window 6: Beautiful Wedding Page** | The public website guests see when they scan your QR code. Features a live wedding countdown timer, your story, and milestone cards. | [`/w/priya-and-rohit`](http://localhost:3000/w/priya-and-rohit) |
-| **Window 7: Easy Shagun Checkout** | Guests select a milestone, tap a shagun amount (₹1,001, ₹2,100, etc.), pay via UPI/Card, and get instant celebratory confetti + receipt! | In `/w/[slug]` |
-| **Window 8: Venue Big-Screen Stream** | High-contrast luxury screen designed for wedding hall projectors. Shows live ticker of guest blessings as they arrive at the party! | [`/w/priya-and-rohit/live`](http://localhost:3000/w/priya-and-rohit/live) |
-| **Window 9: Cash Tracker & Ledger** | Total money collected, transparent 1.5% platform fee deducted, net balance, and a complete table of who gave what. | [`/dashboard`](http://localhost:3000/dashboard) |
-| **Window 10: 1-Click WhatsApp Thank-Yous** | Export guest list to Excel/CSV and click one button to send personalized WhatsApp thank-you notes quoting each guest's blessing! | [`/dashboard/thank-you`](http://localhost:3000/dashboard/thank-you) |
+At Indian weddings, couples often receive duplicate boxed gifts and misplaced cash envelopes during the reception rush, while RSVP headcounts break down when guests double-tap slow mobile forms.
+
+**Digital Wedding Gift** handles the full flow:
+1. **Register & Break Down Dream Goals**: Couples register their wedding and configure goals — **Build Our Dream House** (`₹15L`, 5 steps), **Honeymoon Trip** (`₹3L`, 4 steps), **Buy Our New Family Car** (`₹12L`, 4 steps), or custom goals — broken down into small step-by-step sub-budgets (`goal_steps` table).
+2. **Generate a Venue QR Scanner**: Registration automatically produces a downloadable/printable QR code (`/dashboard/qr-kit`) linking to `/w/[slug]` plus a **Simulate Guest Scan** preview and WhatsApp share text.
+3. **One Guest Scan Page (`/w/[slug]`)**: Displays bride & groom photos (with lightbox), optional **YouTube Live embed** + live blessing ticker, dream goals and individual small-step funding buttons, masked bank transfer details, and a live `upi://pay` QR code.
+4. **Atomic Step + Parent Goal Updates**: Contributing to a specific step atomically locks and increments **both** `goal_steps.collected_amount` and `registry_goals.collected_amount` (`with_for_update()`), while never exposing `full_account_number` in public endpoints.
+5. **Idempotent Guest RSVPs**: A PostgreSQL `rsvps` table enforces `UNIQUE(request_id)` so 4 simultaneous retry submissions produce exactly 1 row (`201` created, `200` idempotent replay, `409` on conflicting payload).
 
 ---
 
-## 💰 Clear & Transparent Pricing
+## Screenshots (Local Full-Stack Build)
 
-- **Platform Convenience Fee**: 1.5% deducted automatically from cash payouts before bank disbursement.
-- **Gateway Fee Pass-Through**: Guests can check an optional toggle ("Add 2% to cover gateway transaction fee") so 100% of their intended blessing reaches the couple.
-- **Vendor Perks**: Exclusive curated partner discounts for couples on honeymoon packages, resort stays, and home interior decor.
+| Guest Scan Page (`/w/priya-and-rohit`) | Auto-Generated QR Scanner (`/dashboard/qr-kit`) |
+|---|---|
+| ![Guest Dream Goals](docs/screenshots/guest-goals.png) | ![QR Kit](docs/screenshots/qr-kit.png) |
 
----
-
-## 🛠️ Architecture & Under-the-Hood Reliability
-
-Behind the warm, simple user experience is an enterprise-grade 3-tier architecture:
-- **Frontend**: Next.js 16+ App Router, React 19, TypeScript, Tailwind CSS, Canvas-Confetti, `qrcode.react`.
-- **Backend API**: FastAPI (Python), Async SQLAlchemy 2.0, Asyncpg connection pooling.
-- **Data & Caching**: PostgreSQL (ACID relational ledger) + Redis (sub-second reception live stream & pub/sub).
-- **Payment Security & Idempotency**: Razorpay `order.paid` webhooks use atomic row-level database locks (`with_for_update`) and unique event IDs to guarantee zero double-crediting.
+| Live UPI QR & Step Contribution Modal | Mobile View (`390×844`) |
+|---|---|
+| ![UPI Contribute Modal](docs/screenshots/contribute-upi.png) | ![Mobile Goals](docs/screenshots/mobile-goals.png) |
 
 ---
 
-## 🚀 Quickstart & Demo Setup
+## Application Routes
 
-### 1. Database Setup
+| Route | Purpose |
+|---|---|
+| `/auth` | Couple OTP login (demo phone `+919876543210`, OTP `123456`) |
+| `/setup` | 3-step registration wizard: wedding profile/photos/YouTube live → dream goals & small steps → UPI/bank details |
+| `/dashboard` | Contribution overview, `1.5%` platform fee breakdown, net payout & ledger |
+| `/dashboard/goals` | Goal & small-step builder (`HOUSE`, `HONEYMOON`, `CAR`, `DOWNPAYMENT`, `CHARITY`, `CUSTOM`) |
+| `/dashboard/qr-kit` | Downloadable PNG / printable QR stand, WhatsApp invite & guest scan simulator |
+| `/dashboard/rsvps` | Organizer RSVP tracker, filters, and CSV export |
+| `/dashboard/payout` | Masked bank details & UPI ID setup |
+| `/dashboard/thank-you` | CSV export & 1-click WhatsApp thank-you notes |
+| `/w/[slug]` | Public QR destination: Dream Goals & Steps, Photos, Live Wedding, RSVP, Guest Book |
+| `/w/[slug]/live` | Full-screen venue reception blessing wall |
+
+---
+
+## Fee Transparency
+
+- **Platform Convenience Fee**: `1.5%` deducted from payout ledger.
+- **Optional Gateway Fee Coverage**: Guests may toggle the `2%` gateway fee pass-through during checkout.
+
+---
+
+## Verified Test & QA Evidence (Local, `2026-12-24`)
+
+- **Backend `pytest -v`**: **`21 passed in 0.49s`**
+  - [test_api_endpoints.py](backend/tests/test_api_endpoints.py) — health, OTP auth, public view, goals CRUD, gift flow, webhook idempotency, analytics, CSV export
+  - [test_rsvps.py](backend/tests/test_rsvps.py) — idempotent replay, 4 simultaneous retries (`0` duplicates), `409` conflicting payload, validation, dashboard filters & CSV
+  - [test_wedding_journey.py](backend/tests/test_wedding_journey.py) — templates (`house`, `honeymoon`, `car`), couple registration, masked bank check, direct step funding incrementing both step and parent goal
+  - [test_ai_concierge.py](backend/tests/test_ai_concierge.py) — RAG recommendations & cultural blessing generator
+- **Frontend build**: `next build` succeeded cleanly (Next.js `16.4.6` Turbopack, TypeScript `0` errors)
+- **Playwright E2E customer QA**: **`22/22 passed`**, `0` console errors, `0` page errors (`step_delta=5024.5, goal_delta=5024.5`, `4/4 deduplicated` RSVP retries, mobile `390×844` `overflow=False`).
+
+---
+
+## Tech Stack
+
+- **Frontend**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, `qrcode.react`, `canvas-confetti`, `lucide-react`
+- **Backend**: FastAPI (Python 3.14), Async SQLAlchemy 2.0, `asyncpg`, Pydantic
+- **Database**: PostgreSQL 16 (`weddings`, `registry_goals`, `goal_steps`, `gifts`, `rsvps`, `webhook_events`)
+- **CI**: GitHub Actions (`.github/workflows/ci.yml`)
+
+---
+
+## Quickstart (Local Full Stack)
+
 ```bash
-# Connect to PostgreSQL and create database
-psql -U $(whoami) -d postgres -c "CREATE DATABASE wedding_platform;"
-
-# Run database schema
-psql -U $(whoami) -d wedding_platform < backend/schema.sql
+git clone https://github.com/tejashr0716/digital-shagun-wedding-registry.git
+cd digital-shagun-wedding-registry
 ```
 
-### 2. Start Backend & Run Tests
+### 1. Database
+```bash
+psql -U "$(whoami)" -d postgres -c "CREATE DATABASE wedding_platform;"
+psql -U "$(whoami)" -d wedding_platform -v ON_ERROR_STOP=1 -f backend/schema.sql
+```
+
+### 2. Backend & Tests
 ```bash
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Run seed data (Priya & Rohit demo couple, 3 milestones, 10 sample gifts)
-python app/seed.py
-
-# Run integration test suite (8/8 passed, 100% pass rate)
-pytest -v
-
-# Start FastAPI server on port 8000
-python run.py
+python -m app.seed   # Seeds Priya & Rohit + 3 dream goals (13 steps) + 10 gifts + 6 RSVPs
+pytest -v            # Expect: 21 passed
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 3. Start Frontend
+### 3. Frontend
 ```bash
 cd ../frontend
 npm install
-npm run build
-npm run dev
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 npm run build
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 npm run start -- -p 3000 -H 127.0.0.1
 ```
 
-Open `http://localhost:3000` in your browser.
+Then visit `http://127.0.0.1:3000/setup` (register a wedding & generate QR) or `http://127.0.0.1:3000/w/priya-and-rohit` (seeded demo).
 
----
-
-## 🔑 Demo Login & Live Pages
-
-- **Couple Phone**: `+919876543210`
-- **SMS OTP**: `123456` (or click "⚡ Instant 1-Click Demo Login" on the login screen)
-- **Public Wedding Page**: [http://localhost:3000/w/priya-and-rohit](http://localhost:3000/w/priya-and-rohit)
-- **Reception Big-Screen Projector**: [http://localhost:3000/w/priya-and-rohit/live](http://localhost:3000/w/priya-and-rohit/live)
-- **Couple Organizer Dashboard**: [http://localhost:3000/dashboard](http://localhost:3000/dashboard)
-
----
-
-## 🧪 Test Suite Results (100% Success Rate)
-
-```text
-tests/test_api_endpoints.py::test_health_check PASSED                    [ 12%]
-tests/test_api_endpoints.py::test_auth_otp_flow PASSED                   [ 25%]
-tests/test_api_endpoints.py::test_public_wedding_view PASSED             [ 37%]
-tests/test_api_endpoints.py::test_goals_crud PASSED                      [ 50%]
-tests/test_api_endpoints.py::test_gift_initiate_and_verification_flow PASSED [ 62%]
-tests/test_api_endpoints.py::test_webhook_atomic_idempotency PASSED      [ 75%]
-tests/test_api_endpoints.py::test_dashboard_analytics_overview PASSED    [ 87%]
-tests/test_api_endpoints.py::test_ledger_and_csv_export PASSED           [100%]
-
-============================== 8 passed in 0.25s ===============================
-```
+## License
+MIT License. Built by [Tejas H R](https://github.com/tejashr0716).
