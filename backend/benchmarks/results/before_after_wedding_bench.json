@@ -1,0 +1,40 @@
+{
+  "benchmark": "DIGITAL_WEDDING_GIFT_BEFORE_AFTER",
+  "timestamp_utc": "2026-12-30T18:56:13.973208+00:00",
+  "environment": "local macOS PostgreSQL 16 (disposable tables)",
+  "rsvp_idempotency": {
+    "logical_guests": 20,
+    "retries_per_guest": 4,
+    "total_concurrent_requests": 80,
+    "before_no_unique_constraint": {
+      "rows_stored": 80,
+      "duplicate_rows": 60
+    },
+    "after_unique_request_id": {
+      "rows_stored": 20,
+      "duplicate_rows": 0,
+      "created_responses": 20,
+      "deduped_replays": 60
+    },
+    "duplicate_reduction_pct": 100.0
+  },
+  "ledger_query_index": {
+    "rows": 20000,
+    "weddings": 200,
+    "timed_iterations": 100,
+    "before_no_index": {
+      "plan": "Limit -> Index Scan",
+      "explain_execution_ms": 1.504,
+      "p50_ms": 1.747,
+      "p95_ms": 2.095
+    },
+    "after_composite_index": {
+      "plan": "Limit -> Index Scan",
+      "explain_execution_ms": 0.025,
+      "p50_ms": 0.147,
+      "p95_ms": 0.234
+    },
+    "p50_latency_reduction_pct": 91.6,
+    "speedup_x": 11.88
+  }
+}

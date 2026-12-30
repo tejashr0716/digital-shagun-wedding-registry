@@ -71,6 +71,16 @@ At Indian weddings, couples often receive duplicate boxed gifts and misplaced ca
 - **Frontend build**: `next build` succeeded cleanly (Next.js `16.4.6` Turbopack, TypeScript `0` errors)
 - **Playwright E2E customer QA**: **`22/22 passed`**, `0` console errors, `0` page errors (`step_delta=5024.5, goal_delta=5024.5`, `4/4 deduplicated` RSVP retries, mobile `390×844` `overflow=False`).
 
+### Before vs After Benchmarks ([before_after_wedding_bench.json](backend/benchmarks/results/before_after_wedding_bench.json))
+
+Run locally with `python backend/benchmarks/before_after_bench.py` (disposable PostgreSQL 16 tables, cleaned up automatically):
+
+| Experiment | Before | After | Delta |
+|---|---|---|---|
+| **RSVP retries (`20` guests × `4` simultaneous = `80` reqs)** | `80` rows (`60` duplicates) | `20` rows (`0` duplicates) | **`100%` duplicates eliminated** |
+| **Ledger query (`20,000` rows, `200` weddings)** | `1.747 ms` P50 (`2.095 ms` P95) | **`0.147 ms` P50** (`0.234 ms` P95) | **`91.6%` faster (`11.88×`)** |
+| **PostgreSQL `EXPLAIN ANALYZE` execution** | `1.504 ms` | **`0.025 ms`** | **`98.3%` lower execution time** |
+
 ---
 
 ## Tech Stack
